@@ -1,5 +1,7 @@
 import { asset, type ChapterContent, type ContentBlock } from '../types';
 import routePoints from './chapter-01-route.json';
+import { bookContents } from '../bookContents';
+import { endingArtwork } from './chapter-01-ending';
 
 const p = (text: string): ContentBlock => ({ type: 'paragraph', text });
 const photo = (number: number, alt: string, caption: string): ContentBlock => ({
@@ -17,6 +19,7 @@ const albumPhoto = (number: number, alt: string, caption: string) => ({
 const chapter: ChapterContent = {
   id: 'chapter-01',
   contentsDesign: asset('screen/notebook-chapter.webp'),
+  bookContents,
   diaryPages: [
     {
       src: asset('chapter-01/diary-base.webp'),
@@ -285,6 +288,7 @@ const chapter: ChapterContent = {
   ending: {
     text: '明天，我要好好认识这条美丽的江。',
     nextChapterId: 'chapter-02',
+    artwork: endingArtwork,
   },
 };
 

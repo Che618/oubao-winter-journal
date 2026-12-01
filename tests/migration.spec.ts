@@ -52,21 +52,13 @@ test('海鸥沿路线飞行，支持暂停、复位、离页停止和关闭动�
   await active.getByRole('button', { name: '还原位置' }).click();
   expect(await gull.getAttribute('style')).toBe(initial);
   await active.getByRole('button', { name: '沿路线飞行' }).click();
-  await page.getByRole('button', { name: '下一页', exact: true }).click();
-  await expect(page.locator('.reading-position')).toContainText('汉中暖冬游戏');
-  await expect(page.locator('.book-page[aria-hidden="false"] iframe')).toHaveAttribute(
-    'data-loaded',
-    'true',
-  );
-  await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await page.getByRole('button', { name: '上一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('鸟瞰汉江');
   await expect(page.locator('.app-shell')).toHaveAttribute('data-map-page', 'false');
   await expect
     .poll(() => page.locator('.migration-gull').evaluate((el) => el.getAnimations().length))
     .toBe(0);
-  await page.getByRole('button', { name: '上一页', exact: true }).click();
-  await expect(page.locator('.reading-position')).toContainText('汉中暖冬游戏');
-  await page.getByRole('button', { name: '上一页', exact: true }).click();
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(active.getByRole('button', { name: '沿路线飞行' })).toHaveAttribute(
     'aria-pressed',
     'false',
@@ -181,12 +173,9 @@ test('地图延后加载失败可重试，切页及放大返回后图片仍可�
   await expect
     .poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
-  await page.getByRole('button', { name: '下一页', exact: true }).click();
-  await expect(page.locator('.reading-position')).toContainText('汉中暖冬游戏');
-  await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await page.getByRole('button', { name: '上一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('鸟瞰汉江');
-  await page.getByRole('button', { name: '上一页', exact: true }).click();
-  await page.getByRole('button', { name: '上一页', exact: true }).click();
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(image).toBeVisible();
   await page.getByRole('button', { name: '放大操作' }).click();
   await expect(

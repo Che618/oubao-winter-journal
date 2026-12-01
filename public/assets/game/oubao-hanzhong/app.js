@@ -6,7 +6,9 @@
   const asset = (name) => `assets/${name}`;
   const STORAGE_KEY = "oubao-hanzhong-journal-v1";
   const openedFromBook = new URLSearchParams(location.search).get("fromBook") === "1";
+  const embeddedInBook = window.parent !== window;
   if (openedFromBook) document.body.classList.add("game-standalone");
+  if (embeddedInBook) document.body.classList.add("game-embedded");
 
   const stampDefs = [
     { key: "warm", name: "暖冬寻光章", short: "暖冬寻光" },
@@ -412,14 +414,8 @@
       return;
     }
     if (screenId === "cover" && currentScreen !== "cover" && document.body.dataset.gameStarted === "true") {
-      if (document.fullscreenElement) {
-        document.exitFullscreen?.().catch(() => {});
-      }
       document.body.classList.remove("game-started");
       delete document.body.dataset.gameStarted;
-      if (window.parent !== window) {
-        window.parent.postMessage({ type: "oubao-game-fullscreen", active: false }, location.origin);
-      }
     }
     clearTimeout(toastTimer);
     $("#toast").classList.remove("show");
@@ -542,26 +538,25 @@
   function startJourney() {
     document.body.dataset.gameStarted = "true";
     document.body.classList.add("game-started");
-    if (window.parent !== window) {
-      if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
-        window.parent.postMessage({ type: "oubao-game-fullscreen", active: true }, location.origin);
-        document.documentElement.requestFullscreen().catch(() => {
-          window.parent.postMessage(
-            { type: "oubao-game-fullscreen", standalone: true },
-            location.origin,
-          );
-        });
-      } else {
-        window.parent.postMessage(
-          { type: "oubao-game-fullscreen", standalone: true },
-          location.origin,
-        );
-      }
-    }
     ensureAudio();
     nudgeBgm(1500);
     tone(620, 0.12, "sine", 0.04);
     go(state.stamps.warm ? "map" : "departure");
+  }
+
+  function finishJourney() {
+    if (!state.galleryUnlocked || !allStamps()) return;
+    if (typeof activeCleanup === "function") {
+      activeCleanup();
+      activeCleanup = null;
+    }
+    if (bgmAudio) bgmAudio.pause();
+    if (duskAudio) duskAudio.pause();
+    if (embeddedInBook) {
+      window.parent.postMessage({ type: "oubao-game-complete" }, location.origin);
+    } else if (openedFromBook) {
+      history.back();
+    }
   }
 
   /* Departure */
@@ -1787,11 +1782,8 @@
 
   /* Global events */
   function initEvents() {
-    document.addEventListener("fullscreenchange", () => {
-      if (!document.fullscreenElement && window.parent !== window && document.body.dataset.gameStarted === "true") {
-        go("cover");
-      }
-    });
+    $("#finishBookBtn").classList.toggle("is-hidden", !embeddedInBook && !openedFromBook);
+    $("#finishBookBtn").addEventListener("click", finishJourney);
     $("#startBtn").addEventListener("click", startJourney);
     $("#soundBtn").addEventListener("click", toggleSound);
     $("#coverSoundBtn").addEventListener("click", toggleSound);

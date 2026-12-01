@@ -1,0 +1,245 @@
+{
+  "paper": {
+    "x": 136,
+    "y": 418,
+    "width": 1240,
+    "height": 1835
+  },
+  "scene": "book-contents/scene.webp",
+  "background": "book-contents/paper.webp",
+  "arrow": "book-contents/arrow.webp",
+  "pending": "book-contents/pending.webp",
+  "rows": [
+    {
+      "chapterId": "chapter-01",
+      "artwork": {
+        "src": "book-contents/chapter-1.webp",
+        "x": 247,
+        "y": 580,
+        "width": 607,
+        "height": 88
+      },
+      "action": {
+        "x": 1125,
+        "y": 593,
+        "width": 78,
+        "height": 80
+      },
+      "pending": {
+        "x": 1109,
+        "y": 612,
+        "width": 101,
+        "height": 33
+      },
+      "bounds": {
+        "x": 225,
+        "y": 571,
+        "width": 1000,
+        "height": 110
+      }
+    },
+    {
+      "chapterId": "chapter-02",
+      "artwork": {
+        "src": "book-contents/chapter-2.webp",
+        "x": 248,
+        "y": 743,
+        "width": 645,
+        "height": 85
+      },
+      "action": {
+        "x": 1125,
+        "y": 756,
+        "width": 78,
+        "height": 80
+      },
+      "pending": {
+        "x": 1109,
+        "y": 775,
+        "width": 101,
+        "height": 33
+      },
+      "bounds": {
+        "x": 225,
+        "y": 734,
+        "width": 1000,
+        "height": 110
+      }
+    },
+    {
+      "chapterId": "chapter-03",
+      "artwork": {
+        "src": "book-contents/chapter-3.webp",
+        "x": 247,
+        "y": 910,
+        "width": 696,
+        "height": 87
+      },
+      "action": {
+        "x": 1125,
+        "y": 923,
+        "width": 78,
+        "height": 80
+      },
+      "pending": {
+        "x": 1109,
+        "y": 942,
+        "width": 101,
+        "height": 33
+      },
+      "bounds": {
+        "x": 225,
+        "y": 901,
+        "width": 1000,
+        "height": 110
+      }
+    },
+    {
+      "chapterId": "chapter-04",
+      "artwork": {
+        "src": "book-contents/chapter-4.webp",
+        "x": 247,
+        "y": 1084,
+        "width": 731,
+        "height": 87
+      },
+      "action": {
+        "x": 1125,
+        "y": 1097,
+        "width": 78,
+        "height": 80
+      },
+      "pending": {
+        "x": 1109,
+        "y": 1116,
+        "width": 101,
+        "height": 33
+      },
+      "bounds": {
+        "x": 225,
+        "y": 1075,
+        "width": 1000,
+        "height": 110
+      }
+    },
+    {
+      "chapterId": "chapter-05",
+      "artwork": {
+        "src": "book-contents/chapter-5.webp",
+        "x": 247,
+        "y": 1251,
+        "width": 687,
+        "height": 85
+      },
+      "action": {
+        "x": 1125,
+        "y": 1264,
+        "width": 78,
+        "height": 80
+      },
+      "pending": {
+        "x": 1109,
+        "y": 1283,
+        "width": 101,
+        "height": 33
+      },
+      "bounds": {
+        "x": 225,
+        "y": 1242,
+        "width": 1000,
+        "height": 110
+      }
+    },
+    {
+      "chapterId": "chapter-06",
+      "artwork": {
+        "src": "book-contents/chapter-6.webp",
+        "x": 232,
+        "y": 1411,
+        "width": 715,
+        "height": 93
+      },
+      "action": {
+        "x": 1125,
+        "y": 1424,
+        "width": 78,
+        "height": 80
+      },
+      "pending": {
+        "x": 1109,
+        "y": 1443,
+        "width": 101,
+        "height": 33
+      },
+      "bounds": {
+        "x": 225,
+        "y": 1402,
+        "width": 1000,
+        "height": 111
+      }
+    },
+    {
+      "chapterId": "chapter-07",
+      "artwork": {
+        "src": "book-contents/chapter-7.webp",
+        "x": 236,
+        "y": 1569,
+        "width": 711,
+        "height": 90
+      },
+      "action": {
+        "x": 1125,
+        "y": 1582,
+        "width": 78,
+        "height": 80
+      },
+      "pending": {
+        "x": 1109,
+        "y": 1601,
+        "width": 101,
+        "height": 33
+      },
+      "bounds": {
+        "x": 225,
+        "y": 1560,
+        "width": 1000,
+        "height": 110
+      }
+    },
+    {
+      "chapterId": "chapter-08",
+      "artwork": {
+        "src": "book-contents/chapter-8.webp",
+        "x": 251,
+        "y": 1732,
+        "width": 730,
+        "height": 89
+      },
+      "action": {
+        "x": 1125,
+        "y": 1745,
+        "width": 78,
+        "height": 80
+      },
+      "pending": {
+        "x": 1109,
+        "y": 1764,
+        "width": 101,
+        "height": 33
+      },
+      "bounds": {
+        "x": 225,
+        "y": 1723,
+        "width": 1000,
+        "height": 110
+      }
+    }
+  ],
+  "restart": {
+    "x": 247,
+    "y": 1952,
+    "width": 335,
+    "height": 65,
+    "src": "book-contents/restart.webp"
+  }
+}

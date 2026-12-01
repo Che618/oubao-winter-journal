@@ -17,7 +17,9 @@ export interface ChapterContent {
   id: string;
   /** 本章目录的原设计纸页；只含纸张区域，不含外部书本与江景。 */
   contentsDesign?: string;
-  /** 可选的整页日记设计图；配置后按封面、日记图1、视频、日记图2编排。 */
+  /** Shared full-book contents assembled from the supplied artwork layers. */
+  bookContents?: BookContentsArtwork;
+  /** 可选整页日记设计图；配置总目录时，将其放在日记图1之后。 */
   diaryPages?: { src: string; alt: string; footprints?: string[] }[];
   album?: { id: string; title: string; photos: { src: string; alt: string; caption: string }[] }[];
   /** 可选的角色插画，在章节横向相簿末尾一起浏览。 */
@@ -52,7 +54,7 @@ export interface ChapterContent {
   game?: { src: string; title: string };
   /** 后续小课堂、拼图等在此注册，不必改动翻书逻辑。 */
   activities?: ActivityConfig[];
-  ending: { text: string; nextChapterId?: string };
+  ending: { text: string; nextChapterId?: string; artwork?: ChapterEndingArtwork };
 }
 
 export interface MigrationMapConfig {
@@ -74,6 +76,39 @@ export interface MigrationMapConfig {
     marker: string;
     markerWidth: number;
   }[];
+}
+
+export interface ArtworkPlacement {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+export interface BookContentsArtwork {
+  paper: ArtworkPlacement;
+  scene: string;
+  background: string;
+  arrow: string;
+  pending: string;
+  rows: {
+    chapterId: string;
+    artwork: ArtworkPlacement & { src: string };
+    action: ArtworkPlacement;
+    pending: ArtworkPlacement;
+    bounds: ArtworkPlacement;
+  }[];
+  restart: ArtworkPlacement & { src: string };
+}
+
+export interface ChapterEndingArtwork {
+  paper: ArtworkPlacement;
+  scene: string;
+  background: string;
+  layers: (ArtworkPlacement & {
+    src: string;
+    alt: string;
+    animation: 'static' | 'reveal' | 'sway';
+  })[];
 }
 
 export type ActivityConfig =
@@ -106,6 +141,7 @@ export type BookPage =
       kind:
         | 'cover'
         | 'contents'
+        | 'contentsArt'
         | 'intro'
         | 'video'
         | 'journey'

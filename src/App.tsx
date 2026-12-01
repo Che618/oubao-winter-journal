@@ -22,6 +22,7 @@ import { readSaved, saveLocal, type ReadingPosition } from './book/storage';
 import { FlipBook, type BookHandle } from './book/FlipBook';
 import { useMotionSettings } from './book/useMotionSettings';
 import { useBackgroundMusic } from './book/useBackgroundMusic';
+import { GameScreen } from './components/GameScreen';
 
 const pageNames: Record<BookPage['kind'], string> = {
   cover: '封面',
@@ -29,6 +30,7 @@ const pageNames: Record<BookPage['kind'], string> = {
   backCover: '合上日记',
   album: '汉江影像',
   contents: '目录',
+  contentsArt: '全书目录',
   intro: '认识鸥宝',
   flow: '日记',
   video: '影像日记',
@@ -52,7 +54,6 @@ export default function App() {
   const [index, setIndex] = useState(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [menu, setMenu] = useState(false);
-  const [gameFullscreen, setGameFullscreen] = useState(false);
   const [toast, setToast] = useState('');
   const [image, setImage] = useState<{ src: string; alt: string } | null>(null);
   const [resume, setResume] = useState(() => readSaved<ReadingPosition | null>('position', null));
@@ -223,6 +224,7 @@ export default function App() {
       if (
         menu ||
         image ||
+        pages[index]?.kind === 'game' ||
         (event.target instanceof Element && event.target.closest('.album-carousel')) ||
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement
@@ -239,9 +241,14 @@ export default function App() {
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [menu, image]);
+  }, [menu, image, pages, index]);
 
   const currentPage = pages[index];
+  const gameFullscreen = currentPage?.kind === 'game';
+  const finishGame = useCallback(() => {
+    const ending = pages.findIndex((page) => page.kind === 'letter');
+    if (ending >= 0) book.current?.goTo(ending);
+  }, [pages]);
   const previousGamePage = useRef(false);
   useEffect(() => {
     const isGamePage = currentPage?.kind === 'game';
@@ -250,33 +257,6 @@ export default function App() {
       music.startReading();
     }
   }, [currentPage?.kind, music.startReading]);
-  useEffect(() => {
-    const onGameFullscreen = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.data?.type !== 'oubao-game-fullscreen')
-        return;
-      const activeFrame = document.querySelector<HTMLIFrameElement>(
-        '.book-page.page-game[aria-hidden="false"] iframe',
-      );
-      if (!activeFrame || event.source !== activeFrame.contentWindow) return;
-      if (event.data.standalone) {
-        const iframe = document.querySelector<HTMLIFrameElement>(
-          '.book-page.page-game[aria-hidden="false"] iframe',
-        );
-        if (!iframe) return;
-        const destination = new URL(iframe.src);
-        destination.searchParams.set('fromBook', '1');
-        destination.searchParams.set('start', '1');
-        window.location.assign(destination.href);
-        return;
-      }
-      setGameFullscreen(Boolean(event.data.active));
-    };
-    window.addEventListener('message', onGameFullscreen);
-    return () => window.removeEventListener('message', onGameFullscreen);
-  }, []);
-  useEffect(() => {
-    if (currentPage?.kind !== 'game') setGameFullscreen(false);
-  }, [currentPage?.kind]);
   const progress = pages.length > 1 ? index / (pages.length - 1) : 0;
   const sections = pages.reduce<{ title: string; index: number }[]>((result, page, i) => {
     const title = getPageName(page);
@@ -290,6 +270,8 @@ export default function App() {
       data-motion={motion.enabled ? 'on' : 'off'}
       data-map-page={currentPage?.kind === 'journey' && !!content?.journey?.map}
       data-diary-page={currentPage?.kind === 'diaryArt'}
+      data-contents-art={currentPage?.kind === 'contentsArt'}
+      data-ending-art={currentPage?.kind === 'letter' && !!content?.ending.artwork}
       data-game-fullscreen={gameFullscreen}
       style={
         {
@@ -300,6 +282,10 @@ export default function App() {
           '--scene-image': `url("${asset('screen/notebook-scene.webp')}")`,
           '--scene-edge': `url("${asset('screen/scene-edge.webp')}")`,
           '--contents-image': `url("${content?.contentsDesign ?? asset('notebook-blank.webp')}")`,
+          '--book-contents-paper': `url("${content?.bookContents?.background ?? ''}")`,
+          '--book-contents-scene': `url("${content?.bookContents?.scene ?? ''}")`,
+          '--ending-paper': `url("${content?.ending.artwork?.background ?? ''}")`,
+          '--ending-scene': `url("${content?.ending.artwork?.scene ?? ''}")`,
           '--migration-paper': `url("${content?.journey?.map?.paper ?? asset('notebook-blank.webp')}")`,
           '--migration-scene': `url("${content?.journey?.map?.scene ?? asset('screen/notebook-scene.webp')}")`,
           '--diary-scene': `url("${currentPage?.kind === 'diaryArt' ? currentPage.artwork : ''}")`,
@@ -315,6 +301,9 @@ export default function App() {
         loop
         aria-hidden="true"
       />
+      {currentPage?.kind === 'game' && (
+        <GameScreen src={currentPage.src} title={currentPage.title} onComplete={finishGame} />
+      )}
       <div className="landscape-background" aria-hidden="true" />
       <header className="site-header">
         <a

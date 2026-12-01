@@ -18,9 +18,9 @@ test('动态模式翻页后可读，可暂停并记住偏好，系统减少动�
   await ready(page);
   const toggle = page.getByRole('button', { name: '装饰动效' });
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.page-cover .cover-writing-title')).toHaveCSS(
+  await expect(page.locator('.page-cover .cover-title-glyph').first()).toHaveCSS(
     'animation-name',
-    'writing-fade',
+    'cover-glyph-pop',
   );
   await expect(page.locator('.page-cover .cover-writing-subtitle')).toHaveCSS(
     'animation-name',
@@ -81,7 +81,11 @@ test('按顺序翻开、滑动和返回；目录只开放已上线章节', async
   await expect(page.locator('.drawer-chapter:disabled')).toHaveCount(7);
   await page.getByRole('button', { name: '关闭目录' }).click();
   await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await expect(page.locator('.reading-position')).toContainText('全书目录');
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('影像日记');
+  await page.getByRole('button', { name: '上一页', exact: true }).click();
+  await expect(page.locator('.reading-position')).toContainText('全书目录');
   await page.getByRole('button', { name: '上一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
   await goTo(page, '影像日记');

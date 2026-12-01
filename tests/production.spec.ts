@@ -77,6 +77,22 @@ for (const viewport of [
     await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-base.webp$/);
     await page.screenshot({ path: `test-results/production-diary-${viewport.width}.png` });
     await page.getByRole('button', { name: '下一页', exact: true }).click();
+    await expect(page.locator('.reading-position')).toContainText('全书目录');
+    const contents = page.locator('.book-page[aria-hidden="false"] .artwork-contents');
+    await expect(contents.locator('.contents-art-row')).toHaveCount(8);
+    await expect(contents.locator('.contents-chapter-pending')).toHaveCount(7);
+    await expect(contents.locator('.contents-chapter-arrow')).toHaveCount(1);
+    await expect
+      .poll(() =>
+        contents
+          .locator('img')
+          .evaluateAll((images) =>
+            images.every((image) => image.complete && image.naturalWidth > 0),
+          ),
+      )
+      .toBe(true);
+    await page.screenshot({ path: `test-results/production-contents-${viewport.width}.png` });
+    await contents.locator('.contents-art-row:not(:disabled)').click();
     await expect(page.locator('.reading-position')).toContainText('影像日记');
     await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-image')).toHaveAttribute(
@@ -122,9 +138,25 @@ for (const viewport of [
     await expect(game.locator('#cover')).toHaveClass(/active/);
     await expect(game.locator('.cover-image')).toBeVisible();
     await expect(game.locator('#startBtn')).toHaveCount(1);
+    await expect(page.locator('.site-header')).toBeHidden();
+    await expect(page.locator('.reader-controls')).toBeHidden();
+    expect(await page.locator('.game-screen-overlay iframe').boundingBox()).toEqual({
+      x: 0,
+      y: 0,
+      ...viewport,
+    });
+    expect(await game.locator('.app').boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
     await page.screenshot({ path: `test-results/production-game-${viewport.width}.png` });
-    await page.getByRole('button', { name: '下一页', exact: true }).click();
-    await expect(page.locator('.reading-position')).toContainText('鸟瞰汉江');
+    await game
+      .locator('body')
+      .evaluate(() => window.parent.postMessage({ type: 'oubao-game-complete' }, location.origin));
+    await expect(page.locator('.reading-position')).toContainText('江边悄悄话');
+    const ending = page.locator('.book-page[aria-hidden="false"] .ending-artwork');
+    await expect(ending).toHaveAttribute('data-artwork-ready', 'true');
+    await expect(ending.locator('.ending-art-layer')).toHaveCount(6);
+    await expect(page.locator('.game-screen-overlay')).toHaveCount(0);
+    await expect(page.locator('.book-stage')).toHaveCSS('background-image', /ending\/scene.webp/);
+    await page.screenshot({ path: `test-results/production-ending-${viewport.width}.png` });
     await page.getByRole('button', { name: '打开全书目录' }).click();
     await page.locator('.section-tabs').getByRole('button', { name: '江边剪报' }).click();
     const photo = page.locator('.book-page[aria-hidden="false"] img').first();
@@ -155,6 +187,8 @@ test('正式构建中的第一集可解码播放，视频播放时暂停背景�
   await page.goto('./');
   await page.locator('.flip-engine[data-ready="true"]').waitFor();
   await page.getByRole('button', { name: '翻开我们的故事' }).click();
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await expect(page.locator('.reading-position')).toContainText('全书目录');
   await page.getByRole('button', { name: '下一页', exact: true }).click();
   const video = page.locator('.book-page[aria-hidden="false"] video');
   await expect(video).toHaveAttribute('src', /\/assets\/chapter-01\/vlog.mp4$/);

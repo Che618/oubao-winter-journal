@@ -1,0 +1,66 @@
+{
+  "paper": {
+    "x": 136,
+    "y": 418,
+    "width": 1240,
+    "height": 1835
+  },
+  "scene": "chapter-01/ending/scene.webp",
+  "background": "chapter-01/ending/paper.webp",
+  "layers": [
+    {
+      "src": "chapter-01/ending/dad.webp",
+      "x": 200,
+      "y": 480,
+      "width": 308,
+      "height": 354,
+      "alt": "鸥爸戴着墨镜思考",
+      "animation": "static"
+    },
+    {
+      "src": "chapter-01/ending/mom.webp",
+      "x": 1026,
+      "y": 810,
+      "width": 295,
+      "height": 331,
+      "alt": "鸥妈托着脸微笑",
+      "animation": "static"
+    },
+    {
+      "src": "chapter-01/ending/oubao.webp",
+      "x": 794,
+      "y": 1649,
+      "width": 539,
+      "height": 450,
+      "alt": "期待下一次相遇的鸥宝",
+      "animation": "static"
+    },
+    {
+      "src": "chapter-01/ending/story.webp",
+      "x": 440,
+      "y": 1239,
+      "width": 639,
+      "height": 54,
+      "alt": "一江相逢，也想听听你的故事",
+      "animation": "reveal"
+    },
+    {
+      "src": "chapter-01/ending/meeting.webp",
+      "x": 458,
+      "y": 1391,
+      "width": 590,
+      "height": 53,
+      "alt": "把下一页，留给下一次相遇",
+      "animation": "reveal"
+    },
+    {
+      "src": "chapter-01/ending/promise.webp",
+      "x": 352,
+      "y": 1499,
+      "width": 848,
+      "height": 61,
+      "alt": "明天，我要好好认识这条美丽的江。",
+      "animation": "sway"
+    }
+  ]
+}

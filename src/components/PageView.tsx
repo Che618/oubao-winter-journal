@@ -21,8 +21,13 @@ import {
   type ChapterSummary,
   type ContentBlock,
   type ActivityConfig,
+  type BookContentsArtwork,
+  type ArtworkPlacement,
+  type ChapterEndingArtwork,
 } from '../content/types';
 import { MigrationMap } from './MigrationMap';
+import { useArtworkPlayback } from '../book/useArtworkPlayback';
+import coverTitleGlyphs from '../content/cover-title-glyphs.json';
 
 export interface PageViewProps {
   page: BookPage;
@@ -34,44 +39,178 @@ export interface PageViewProps {
   selectChapter: (id: string) => void;
   notify: (text: string) => void;
   openImage: (src: string, alt: string) => void;
-  navigate: (section: 'diary' | 'video' | 'article' | 'album' | 'journey' | 'letter') => void;
+  navigate: (
+    section: 'cover' | 'diary' | 'video' | 'article' | 'album' | 'journey' | 'letter',
+  ) => void;
 }
 
 function LazyImage({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
   return <img data-src={src} alt={alt} className={className} decoding="async" />;
 }
 
-function EmbeddedGame({ src, title }: { src: string; title: string }) {
-  const frame = useRef<HTMLIFrameElement>(null);
-  useEffect(() => {
-    const iframe = frame.current;
-    const page = iframe?.closest('.book-page');
-    if (!iframe || !page) return;
-    const syncFrame = () => {
-      const active = page.getAttribute('aria-hidden') === 'false';
-      if (active && iframe.dataset.loaded !== 'true') {
-        iframe.src = iframe.dataset.src!;
-        iframe.dataset.loaded = 'true';
-      } else if (!active && iframe.dataset.loaded === 'true') {
-        iframe.removeAttribute('src');
-        iframe.dataset.loaded = 'false';
-      }
-    };
-    const observer = new MutationObserver(syncFrame);
-    observer.observe(page, { attributes: true, attributeFilter: ['aria-hidden', 'class'] });
-    syncFrame();
-    return () => observer.disconnect();
-  }, []);
+function CoverLettering() {
+  const host = useRef<HTMLDivElement>(null);
+  const sources = [
+    asset('chapter-01/cover-writing-base.webp'),
+    asset('chapter-01/cover-writing-subtitle.webp'),
+    ...coverTitleGlyphs.map((glyph) => asset(glyph.src)),
+  ];
+  const ready = useArtworkPlayback(host, sources);
   return (
-    <div className="embedded-game">
-      <iframe
-        ref={frame}
-        data-src={src}
-        title={title}
-        loading="lazy"
-        allow="autoplay; fullscreen"
-        sandbox="allow-scripts allow-same-origin allow-downloads"
-      />
+    <div ref={host} className="cover-writing" data-artwork-ready={ready} aria-hidden="true">
+      <LazyImage src={sources[0]} alt="" className="cover-writing-base" />
+      <div className="cover-writing-title">
+        {coverTitleGlyphs.map((glyph, index) => (
+          <img
+            key={glyph.src}
+            className="cover-title-glyph"
+            data-src={asset(glyph.src)}
+            alt=""
+            decoding="async"
+            style={
+              {
+                '--glyph': index,
+                left: `${((glyph.x - 270) / 760) * 100}%`,
+                top: 0,
+                width: `${(glyph.width / 760) * 100}%`,
+                height: '100%',
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
+      <LazyImage src={sources[1]} alt="" className="cover-writing-subtitle" />
+    </div>
+  );
+}
+
+function ArtworkContents({
+  config,
+  summary,
+  next,
+  selectChapter,
+  navigate,
+}: {
+  config: BookContentsArtwork;
+  summary: ChapterSummary;
+  next: () => void;
+  selectChapter: (id: string) => void;
+  navigate: PageViewProps['navigate'];
+}) {
+  const position = (
+    box: ArtworkPlacement,
+    parent: ArtworkPlacement = config.paper,
+  ): CSSProperties => ({
+    left: `${((box.x - parent.x) / parent.width) * 100}%`,
+    top: `${((box.y - parent.y) / parent.height) * 100}%`,
+    width: `${(box.width / parent.width) * 100}%`,
+    height: `${(box.height / parent.height) * 100}%`,
+  });
+  return (
+    <div className="artwork-contents" data-no-flip>
+      <h2 className="sr-only">全书八章</h2>
+      <img className="contents-scene-preload" data-src={config.scene} alt="" aria-hidden="true" />
+      <nav aria-label="全书章节目录">
+        {config.rows.map((row) => {
+          const chapter = getChapter(row.chapterId);
+          const current = chapter.id === summary.id;
+          const published = chapter.status === 'published';
+          return (
+            <button
+              key={row.chapterId}
+              className="contents-art-row"
+              data-chapter-id={row.chapterId}
+              aria-current={current ? 'page' : undefined}
+              aria-label={`第${chapter.number}章 ${chapter.title} ${chapter.subtitle}${published ? '，进入本章' : '，待更新'}`}
+              disabled={!published}
+              style={position(row.bounds)}
+              onClick={() => (current ? next() : selectChapter(row.chapterId))}
+            >
+              <img
+                className="contents-chapter-art"
+                data-src={row.artwork.src}
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                style={position(row.artwork, row.bounds)}
+              />
+              <img
+                className={published ? 'contents-chapter-arrow' : 'contents-chapter-pending'}
+                data-src={published ? config.arrow : config.pending}
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                style={position(published ? row.action : row.pending, row.bounds)}
+              />
+            </button>
+          );
+        })}
+      </nav>
+      <button
+        className="contents-art-restart"
+        aria-label="从封面重新读起"
+        style={position(config.restart)}
+        onClick={() => navigate('cover')}
+      >
+        <img data-src={config.restart.src} alt="" aria-hidden="true" decoding="async" />
+      </button>
+    </div>
+  );
+}
+
+function EndingArtwork({
+  config,
+  chapter,
+  selectChapter,
+}: {
+  config: ChapterEndingArtwork;
+  chapter: ChapterContent;
+  selectChapter: (id: string) => void;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const ready = useArtworkPlayback(host, [
+    config.scene,
+    config.background,
+    ...config.layers.map((layer) => layer.src),
+  ]);
+  const next = chapter.ending.nextChapterId ? getChapter(chapter.ending.nextChapterId) : undefined;
+  let sequence = 0;
+  return (
+    <div ref={host} className="ending-artwork" data-artwork-ready={ready}>
+      <h2 className="sr-only">江边悄悄话 · 把下一页，留给下一次相遇</h2>
+      <div className="sr-only">
+        <p className="wechat-comment-invitation">
+          回到发布《鸥宝越冬志》的微信公众号文章，在文末评论区留下你的冬日心情。
+        </p>
+      </div>
+      <img className="ending-scene-preload" data-src={config.scene} alt="" aria-hidden="true" />
+      {config.layers.map((layer) => (
+        <img
+          key={layer.src}
+          className="ending-art-layer"
+          data-animation={layer.animation}
+          data-src={layer.src}
+          alt={layer.alt}
+          decoding="async"
+          style={
+            {
+              left: `${((layer.x - config.paper.x) / config.paper.width) * 100}%`,
+              top: `${((layer.y - config.paper.y) / config.paper.height) * 100}%`,
+              width: `${(layer.width / config.paper.width) * 100}%`,
+              height: `${(layer.height / config.paper.height) * 100}%`,
+              '--reveal-step': layer.animation === 'static' ? 0 : sequence++,
+            } as CSSProperties
+          }
+        />
+      ))}
+      {next && (
+        <button
+          className="ending-next-chapter"
+          aria-label={`下一章 · ${next.title}，${next.status === 'published' ? '继续阅读' : '待更新'}`}
+          disabled={next.status !== 'published'}
+          onClick={() => selectChapter(next.id)}
+        />
+      )}
     </div>
   );
 }
@@ -159,8 +298,16 @@ function DiaryArtwork({
   footprints?: string[];
 }) {
   const steps = footprints ?? [];
+  const host = useRef<HTMLDivElement>(null);
+  const ready = useArtworkPlayback(host, [artwork, ...steps]);
   return (
-    <div className="diary-art-inner" role="img" aria-label={alt}>
+    <div
+      ref={host}
+      className="diary-art-inner"
+      data-artwork-ready={ready}
+      role="img"
+      aria-label={alt}
+    >
       <div className="diary-art-canvas">
         <img className="diary-art-image" data-src={artwork} alt="" decoding="async" />
         {footprints && (
@@ -386,23 +533,7 @@ export function PageView(props: PageViewProps) {
       content = (
         <div className="page-inner cover-inner original-cover">
           <h1 className="sr-only">鸥宝越冬志</h1>
-          <div className="cover-writing" aria-hidden="true">
-            <img
-              className="cover-writing-base"
-              data-src={asset('chapter-01/cover-writing-base.webp')}
-              alt=""
-            />
-            <img
-              className="cover-writing-title"
-              data-src={asset('chapter-01/cover-writing-title.webp')}
-              alt=""
-            />
-            <img
-              className="cover-writing-subtitle"
-              data-src={asset('chapter-01/cover-writing-subtitle.webp')}
-              alt=""
-            />
-          </div>
+          <CoverLettering />
           <button className="open-book" onClick={next} aria-label="翻开我们的故事">
             <span className="sr-only">翻开我们的故事</span>
           </button>
@@ -411,6 +542,17 @@ export function PageView(props: PageViewProps) {
       break;
     case 'diaryArt':
       content = <DiaryArtwork artwork={page.artwork} alt={page.alt} footprints={page.footprints} />;
+      break;
+    case 'contentsArt':
+      content = chapter.bookContents ? (
+        <ArtworkContents
+          config={chapter.bookContents}
+          summary={summary}
+          next={next}
+          selectChapter={selectChapter}
+          navigate={props.navigate}
+        />
+      ) : null;
       break;
     case 'contents':
       if (chapter.contentsDesign) {
@@ -653,7 +795,8 @@ export function PageView(props: PageViewProps) {
       );
       break;
     case 'game':
-      content = <EmbeddedGame src={page.src} title={page.title} />;
+      // The active game is mounted by App outside the transformed book and owns the viewport.
+      content = <div className="sr-only">汉中暖冬游戏</div>;
       break;
     case 'aerial':
       content = (
@@ -716,7 +859,15 @@ export function PageView(props: PageViewProps) {
       content = <AlbumCarousel spread={page.spread} openImage={openImage} />;
       break;
     case 'letter':
-      content = <CommentsInvitation {...props} />;
+      content = chapter.ending.artwork ? (
+        <EndingArtwork
+          config={chapter.ending.artwork}
+          chapter={chapter}
+          selectChapter={selectChapter}
+        />
+      ) : (
+        <CommentsInvitation {...props} />
+      );
       break;
     case 'activity':
       content = <Activity activity={page.activity} />;
@@ -726,15 +877,19 @@ export function PageView(props: PageViewProps) {
     <>
       {content}
       {page.kind !== 'cover' &&
+        (page.kind !== 'letter' || !chapter.ending.artwork) &&
         page.kind !== 'backCover' &&
         page.kind !== 'diaryArt' &&
+        page.kind !== 'contentsArt' &&
         page.kind !== 'game' &&
         (page.kind !== 'flow' || page.section === 'diary' || page.section === 'article') && (
           <ScrollHint />
         )}
       {page.kind !== 'cover' &&
+        (page.kind !== 'letter' || !chapter.ending.artwork) &&
         page.kind !== 'backCover' &&
         page.kind !== 'diaryArt' &&
+        page.kind !== 'contentsArt' &&
         page.kind !== 'game' && (
           <div className="page-footer">
             <span>鸥宝越冬志 · {summary.title}</span>
@@ -745,11 +900,15 @@ export function PageView(props: PageViewProps) {
             </span>
           </div>
         )}
-      {index < total - 1 && page.kind !== 'cover' && page.kind !== 'game' && (
-        <div className="page-corner" aria-hidden="true">
-          <ChevronRight size={13} />
-        </div>
-      )}
+      {index < total - 1 &&
+        (page.kind !== 'letter' || !chapter.ending.artwork) &&
+        page.kind !== 'cover' &&
+        page.kind !== 'game' &&
+        page.kind !== 'contentsArt' && (
+          <div className="page-corner" aria-hidden="true">
+            <ChevronRight size={13} />
+          </div>
+        )}
     </>
   );
 }

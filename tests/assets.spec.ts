@@ -179,6 +179,22 @@ for (const viewport of [
           await expect(current.locator('.album-carousel-controls button').last()).toBeDisabled();
         }
       }
+      if (kind === 'game') {
+        // Asset traversal resumes through the same completion message as the game, whose actual
+        // reward/finish flow is covered separately in game.spec.ts. Book controls stay hidden here.
+        const game = page.frameLocator('.game-screen-overlay iframe');
+        await expect(game.locator('#cover')).toHaveClass(/active/);
+        await game
+          .locator('body')
+          .evaluate(() =>
+            window.parent.postMessage({ type: 'oubao-game-complete' }, location.origin),
+          );
+        await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+          'data-page-kind',
+          'letter',
+        );
+        continue;
+      }
       if (await page.getByRole('button', { name: '下一页', exact: true }).isDisabled()) break;
       await page.getByRole('button', { name: '下一页', exact: true }).click();
       await expect

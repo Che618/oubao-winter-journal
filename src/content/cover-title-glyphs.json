@@ -1,0 +1,37 @@
+[
+  {
+    "src": "chapter-01/cover-title-glyph-1.webp",
+    "x": 294,
+    "y": 1400,
+    "width": 135,
+    "height": 190
+  },
+  {
+    "src": "chapter-01/cover-title-glyph-2.webp",
+    "x": 434,
+    "y": 1400,
+    "width": 131,
+    "height": 190
+  },
+  {
+    "src": "chapter-01/cover-title-glyph-3.webp",
+    "x": 574,
+    "y": 1400,
+    "width": 133,
+    "height": 190
+  },
+  {
+    "src": "chapter-01/cover-title-glyph-4.webp",
+    "x": 715,
+    "y": 1400,
+    "width": 130,
+    "height": 190
+  },
+  {
+    "src": "chapter-01/cover-title-glyph-5.webp",
+    "x": 856,
+    "y": 1400,
+    "width": 129,
+    "height": 190
+  }
+]
