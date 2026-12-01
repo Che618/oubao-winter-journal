@@ -1,4 +1,115 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+test('正式构建进入地图自动启航，键盘选站可原地暂停，继续和离页停止正常', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  await page.locator('.flip-engine[data-ready="true"]').waitFor();
+  await page.getByRole('button', { name: '打开全书目录' }).click();
+  await page
+    .locator('.section-tabs')
+    .getByRole('button', { name: '来时的路', exact: true })
+    .click();
+  const map = page.locator('.book-page[aria-hidden="false"]');
+  const fly = map.getByRole('button', { name: '沿路线飞行' });
+  const gull = map.locator('.migration-gull');
+  await expect(fly).toHaveAttribute('aria-pressed', 'true');
+  await gull.evaluate((el) => {
+    const animation = el.getAnimations()[0];
+    animation.pause();
+    animation.currentTime = 3000;
+  });
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  const before = (await gull.boundingBox())!;
+  await map.getByRole('button', { name: '拖动地点：西安', exact: true }).press('Enter');
+  await expect(fly).toHaveAttribute('aria-pressed', 'false');
+  await expect(map.locator('.migration-inner [role="status"]')).toContainText('西安');
+  const after = (await gull.boundingBox())!;
+  expect(after.x).toBeCloseTo(before.x, 0);
+  expect(after.y).toBeCloseTo(before.y, 0);
+  await fly.click();
+  await expect(fly).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: 'test-results/production-map-autoplay.png' });
+  await page.getByRole('button', { name: '上一页', exact: true }).click();
+  await expect(page.locator('.reading-position')).toContainText('鸟瞰汉江');
+  expect(await page.locator('.migration-gull').evaluate((el) => el.getAnimations().length)).toBe(0);
+});
+
+test('正式构建在仓库子路径中展示原设计壁纸页，嵌入游戏可下载六图ZIP并继续阅读', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'oubao-hanzhong-journal-v1',
+      JSON.stringify({
+        stamps: { warm: true, food: true, guard: true },
+        quiz: [true, true, true],
+        sound: false,
+      }),
+    ),
+  );
+  const failures: string[] = [];
+  page.on('response', (response) => {
+    if (response.status() >= 400) failures.push(response.url());
+  });
+  await page.goto('./');
+  await page.locator('.flip-engine[data-ready="true"]').waitFor();
+  await page.getByRole('button', { name: '打开全书目录' }).click();
+  await page
+    .locator('.section-tabs')
+    .getByRole('button', { name: '汉中暖冬游戏', exact: true })
+    .click();
+  const game = page.frameLocator('.game-screen-overlay iframe');
+  await expect(game.locator('#cover')).toHaveClass(/active/);
+  await game.locator('#startBtn').click();
+  await game.locator('#reportEntry').click();
+  await game.locator('#reportNext').click();
+  await game.locator('#reportNext').click();
+  await game.locator('#giftBtn').click();
+  await game.locator('#openEnvelopeBtn').click();
+  await expect(game.locator('#gallery')).toHaveClass(/active/);
+  await expect
+    .poll(() =>
+      game
+        .locator('#galleryArtwork img')
+        .evaluateAll(
+          (images) =>
+            images.length === 8 &&
+            images.every((image) => image.complete && image.naturalWidth > 0),
+        ),
+    )
+    .toBe(true);
+  await page.screenshot({ path: 'test-results/production-wallpaper-gallery.png' });
+  await game.getByRole('button', { name: '长按单张壁纸保存', exact: true }).click();
+  const preview = game.getByRole('dialog', { name: '壁纸预览' });
+  await expect
+    .poll(() =>
+      preview.locator(':scope > img').evaluate((el) => (el as HTMLImageElement).naturalWidth),
+    )
+    .toBe(1152);
+  await expect(preview.locator('.primary-btn')).toBeInViewport();
+  await page.screenshot({ path: 'test-results/production-wallpaper-preview.png' });
+  await preview.getByRole('button', { name: '关闭', exact: true }).click();
+  const event = page.waitForEvent('download');
+  await game.getByRole('link', { name: '一键打包下载全部6张壁纸', exact: true }).click();
+  const download = await event;
+  expect(download.suggestedFilename()).toBe('鸥宝越冬志-第一章-6张手机壁纸.zip');
+  const archive = await readFile((await download.path())!);
+  expect(archive.readUInt32LE(0)).toBe(0x04034b50);
+  expect(archive.readUInt32LE(archive.length - 22)).toBe(0x06054b50);
+  expect(archive.readUInt16LE(archive.length - 12)).toBe(6);
+  await game.getByRole('button', { name: '结束游戏，继续阅读' }).click();
+  await expect(page.locator('.game-screen-overlay')).toHaveCount(0);
+  await expect(page.locator('.reading-position')).toContainText('江边悄悄话');
+  expect(failures).toEqual([]);
+});
 
 test('原设计首页无需执行JavaScript就能直接显示', async ({ browser, baseURL }) => {
   const context = await browser.newContext({

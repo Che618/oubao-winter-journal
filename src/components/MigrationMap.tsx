@@ -53,6 +53,15 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
   } | null>(null);
   const frame = useRef(0);
   const flight = useRef<Animation | null>(null);
+  const flightPath = useRef<{ points: Point[]; offsets: number[] } | null>(null);
+  const flightFrame = useRef(0);
+  const autoFrame = useRef(0);
+  const autoConsumed = useRef(false);
+  const gullPosition = useRef<Point>(initialGull);
+  const lastFlightPoint = useRef<Point>(initialGull);
+  const measuredWidth = useRef(0);
+  const startFlight = useRef<(restart?: boolean) => void>(() => {});
+  const stopCurrentFlight = useRef<(preserve?: boolean) => Point>(() => initialGull);
   const lastStop = useRef<string | null>(config.stops[0]?.id ?? null);
   const pingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [points, setPoints] = useState<Record<string, Point>>({});
@@ -65,6 +74,9 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
   const [failed, setFailed] = useState(false);
   const [revision, setRevision] = useState(0);
   const [boardWidth, setBoardWidth] = useState(0);
+  const [pageReady, setPageReady] = useState(false);
+  const [imagesReady, setImagesReady] = useState(false);
+  const [motionAllowed, setMotionAllowed] = useState(false);
   useEffect(() => {
     const area = fit.current;
     const page = area?.closest('.book-page');
@@ -73,36 +85,101 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
       // 地图自己持有图片加载状态，避免React重绘/放大返回后外部赋值的src丢失。
       if (page.classList.contains('is-preloaded') || page.getAttribute('aria-hidden') === 'false')
         setLoaded(true);
-      if (page.getAttribute('aria-hidden') === 'true') flight.current?.cancel();
+      const visible = page.getAttribute('aria-hidden') === 'false';
+      setPageReady(
+        visible && page.getAttribute('data-motion-ready') === 'true' && !document.hidden,
+      );
+      if (!visible || document.hidden) {
+        if (!visible) autoConsumed.current = false;
+        cancelAnimationFrame(autoFrame.current);
+        stopCurrentFlight.current();
+      }
     };
     const visibility = new MutationObserver(updateVisibility);
     visibility.observe(page, {
       attributes: true,
-      attributeFilter: ['class', 'aria-hidden'],
+      attributeFilter: ['class', 'aria-hidden', 'data-motion-ready'],
     });
+    const shell = page.closest('.app-shell');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updateMotion = () => {
+      const allowed = !reduced.matches && shell?.getAttribute('data-motion') !== 'off';
+      setMotionAllowed(allowed);
+      if (!allowed) stopCurrentFlight.current();
+    };
+    const motion = new MutationObserver(updateMotion);
+    if (shell) motion.observe(shell, { attributes: true, attributeFilter: ['data-motion'] });
+    reduced.addEventListener('change', updateMotion);
+    document.addEventListener('visibilitychange', updateVisibility);
     // 只在真实尺寸改变时测量；翻页库频繁改class时不强制同步布局。
     const resize = new ResizeObserver(([entry]) => {
       const { width: availableWidth, height: availableHeight } = entry.contentRect;
-      if (availableWidth && availableHeight)
-        setBoardWidth(Math.floor(Math.min(availableWidth, (availableHeight * width) / height)));
+      if (availableWidth && availableHeight) {
+        const next = Math.floor(Math.min(availableWidth, (availableHeight * width) / height));
+        if (next !== measuredWidth.current) {
+          if (measuredWidth.current) stopCurrentFlight.current();
+          measuredWidth.current = next;
+          setBoardWidth(next);
+        }
+      }
     });
     resize.observe(area);
     updateVisibility();
+    updateMotion();
     return () => {
       visibility.disconnect();
+      motion.disconnect();
+      reduced.removeEventListener('change', updateMotion);
+      document.removeEventListener('visibilitychange', updateVisibility);
       resize.disconnect();
       cancelAnimationFrame(frame.current);
-      flight.current?.cancel();
+      cancelAnimationFrame(autoFrame.current);
+      stopCurrentFlight.current(false);
       clearTimeout(pingTimer.current);
     };
   }, []);
+  useEffect(() => {
+    if (
+      !pageReady ||
+      !imagesReady ||
+      failed ||
+      !loaded ||
+      !boardWidth ||
+      expanded ||
+      !motionAllowed ||
+      autoConsumed.current
+    )
+      return;
+    let cancelled = false;
+    const images = Array.from(board.current?.querySelectorAll<HTMLImageElement>('img') ?? []);
+    void Promise.all(images.map((image) => image.decode()))
+      .then(() => {
+        if (cancelled || autoConsumed.current) return;
+        autoFrame.current = requestAnimationFrame(() => {
+          if (cancelled || autoConsumed.current) return;
+          autoConsumed.current = true;
+          startFlight.current(true);
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFailed(true);
+          setImagesReady(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(autoFrame.current);
+    };
+  }, [pageReady, imagesReady, failed, loaded, boardWidth, expanded, motionAllowed, revision]);
   const source = (url: string) =>
     loaded || expanded ? (revision ? `${url}?retry=${revision}` : url) : undefined;
   const stop = config.stops.find((item) => item.id === active)!;
-  function projectToRoute(point: Point): Point {
+  function projectOnRoute(point: Point) {
     const route = config.routePoints ?? config.stops.map(({ x, y }) => ({ x, y }));
     let best = route[0] ?? point;
     let distance = Number.POSITIVE_INFINITY;
+    let segment = 0;
     for (let index = 0; index < route.length - 1; index += 1) {
       const start = route[index],
         end = route[index + 1],
@@ -117,9 +194,58 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
       if (currentDistance < distance) {
         distance = currentDistance;
         best = candidate;
+        segment = index;
       }
     }
-    return best;
+    return { point: best, segment };
+  }
+  function projectToRoute(point: Point): Point {
+    return projectOnRoute(point).point;
+  }
+  function placeGull(point: Point) {
+    gullPosition.current = point;
+    const target = board.current?.querySelector<HTMLButtonElement>('.migration-gull');
+    if (target) {
+      target.style.left = `${(point.x / width) * 100}%`;
+      target.style.top = `${(point.y / height) * 100}%`;
+    }
+    setGull(point);
+  }
+  function currentFlightPoint(): Point {
+    const path = flightPath.current;
+    const progress = flight.current?.effect?.getComputedTiming().progress;
+    if (!path || progress == null) return lastFlightPoint.current;
+    let next = 1;
+    while (next < path.offsets.length - 1 && progress > path.offsets[next]) next++;
+    const start = path.points[next - 1],
+      end = path.points[next];
+    const length = path.offsets[next] - path.offsets[next - 1];
+    const ratio = length ? (progress - path.offsets[next - 1]) / length : 0;
+    return { x: start.x + (end.x - start.x) * ratio, y: start.y + (end.y - start.y) * ratio };
+  }
+  function stopFlight(preserve = true): Point {
+    const animation = flight.current;
+    if (!animation) return gullPosition.current;
+    const point = currentFlightPoint();
+    flight.current = null;
+    flightPath.current = null;
+    cancelAnimationFrame(flightFrame.current);
+    animation.onfinish = null;
+    animation.oncancel = null;
+    animation.cancel();
+    if (preserve) {
+      placeGull(point);
+      setFlying(false);
+    }
+    return point;
+  }
+  stopCurrentFlight.current = stopFlight;
+  function checkImages() {
+    const images = Array.from(board.current?.querySelectorAll<HTMLImageElement>('img') ?? []);
+    const ready =
+      images.length > 0 && images.every((image) => image.complete && image.naturalWidth > 0);
+    setImagesReady(ready);
+    if (ready) setFailed(false);
   }
   function markRouteStop(point: Point) {
     let nearest = config.stops[0];
@@ -148,7 +274,7 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
     const next = bounded(point);
     if (id === 'gull') {
       const routePoint = projectToRoute(next);
-      setGull(routePoint);
+      placeGull(routePoint);
       markRouteStop(routePoint);
     } else {
       setPoints((previous) => ({ ...previous, [id]: next }));
@@ -159,7 +285,9 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
     if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
-    flight.current?.cancel();
+    autoConsumed.current = true;
+    const currentGull = stopFlight();
+    if (id === 'gull') origin = currentGull;
     const rect = board.current!.getBoundingClientRect();
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.dataset.dragging = 'true';
@@ -216,29 +344,28 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
     if (!delta) return;
     event.preventDefault();
     event.stopPropagation();
-    flight.current?.cancel();
-    apply(id, { x: point.x + delta.x, y: point.y + delta.y });
+    autoConsumed.current = true;
+    const current = stopFlight();
+    const origin = id === 'gull' ? current : point;
+    apply(id, { x: origin.x + delta.x, y: origin.y + delta.y });
   }
   const position = (point: Point): CSSProperties => ({
     left: `${(point.x / width) * 100}%`,
     top: `${(point.y / height) * 100}%`,
   });
-  function flyRoute() {
-    flight.current?.cancel();
+  function flyRoute(restart = false) {
+    stopFlight();
     const target = board.current?.querySelector<HTMLButtonElement>('.migration-gull');
     if (!target) return;
     const rect = board.current!.getBoundingClientRect();
     const destination = config.stops.at(-1)!;
     const finish = () => {
-      setGull({ x: destination.x, y: destination.y });
-      setActive(destination.id);
-      lastStop.current = destination.id;
-      setPinged(destination.id);
-      clearTimeout(pingTimer.current);
-      pingTimer.current = setTimeout(() => setPinged(null), 700);
-      playStopBeep();
+      placeGull({ x: destination.x, y: destination.y });
+      markRouteStop(destination);
       setFlying(false);
       flight.current = null;
+      flightPath.current = null;
+      cancelAnimationFrame(flightFrame.current);
     };
     if (
       window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
@@ -247,25 +374,85 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
       finish();
       return;
     }
-    const route = [gull, ...(config.routePoints ?? config.stops)];
+    const fullRoute = config.routePoints ?? config.stops;
+    const projection = projectOnRoute(gullPosition.current);
+    const fromStart =
+      restart ||
+      Math.hypot(gullPosition.current.x - destination.x, gullPosition.current.y - destination.y) <
+        1;
+    const route = (
+      fromStart ? [...fullRoute] : [projection.point, ...fullRoute.slice(projection.segment + 1)]
+    ).filter(
+      (point, index, points) =>
+        index === 0 ||
+        Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y) > 0.01,
+    );
+    if (route.length < 2) {
+      finish();
+      return;
+    }
+    const distances = [0];
+    for (let index = 1; index < route.length; index++)
+      distances.push(
+        distances[index - 1] +
+          Math.hypot(route[index].x - route[index - 1].x, route[index].y - route[index - 1].y),
+      );
+    const total = distances.at(-1)!;
+    const fullLength = fullRoute
+      .slice(1)
+      .reduce(
+        (sum, point, index) =>
+          sum + Math.hypot(point.x - fullRoute[index].x, point.y - fullRoute[index].y),
+        0,
+      );
+    const offsets = distances.map((distance) => distance / total);
+    const start = route[0];
+    placeGull(start);
+    if (fromStart) {
+      lastStop.current = config.stops[0].id;
+      setActive(config.stops[0].id);
+    }
+    lastFlightPoint.current = start;
     const animation = target.animate(
-      route.map((point) => ({
-        transform: `translate(-50%, -50%) translate3d(${((point.x - gull.x) / width) * rect.width}px, ${((point.y - gull.y) / height) * rect.height}px, 0)`,
+      route.map((point, index) => ({
+        offset: offsets[index],
+        transform: `translate(-50%, -50%) translate3d(${((point.x - start.x) / width) * rect.width}px, ${((point.y - start.y) / height) * rect.height}px, 0)`,
       })),
-      { duration: 10000, easing: 'linear' },
+      { duration: Math.max(300, (10000 * total) / (fullLength || total)), easing: 'linear' },
     );
     flight.current = animation;
+    flightPath.current = { points: route, offsets };
     setFlying(true);
-    animation.onfinish = finish;
+    animation.onfinish = () => {
+      if (flight.current === animation) finish();
+    };
     animation.oncancel = () => {
+      if (flight.current !== animation) return;
+      placeGull(lastFlightPoint.current);
       flight.current = null;
+      flightPath.current = null;
+      cancelAnimationFrame(flightFrame.current);
       setFlying(false);
     };
+    const track = () => {
+      if (flight.current !== animation) return;
+      const point = currentFlightPoint();
+      lastFlightPoint.current = point;
+      markRouteStop(point);
+      flightFrame.current = requestAnimationFrame(track);
+    };
+    flightFrame.current = requestAnimationFrame(track);
   }
+  startFlight.current = flyRoute;
   const map = (
     <div
       className="migration-board"
       ref={board}
+      onLoadCapture={checkImages}
+      onErrorCapture={() => {
+        setFailed(true);
+        setImagesReady(false);
+      }}
       data-no-flip
       aria-label="可拖动的红嘴鸥迁徙地图"
       style={
@@ -282,8 +469,6 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
         src={source(config.base)}
         width={2480}
         height={3508}
-        onError={() => setFailed(true)}
-        onLoad={() => setFailed(false)}
         alt="红嘴鸥越冬迁徙路线手绘地图：西伯利亚至汉中汉江，路线与日期按提供素材展示，非精确地理地图"
         draggable={false}
       />
@@ -314,7 +499,11 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
             onPointerUp={end}
             onPointerCancel={end}
             onKeyDown={(e) => key(e, item.id, point)}
-            onClick={() => setActive(item.id)}
+            onClick={() => {
+              autoConsumed.current = true;
+              stopFlight();
+              setActive(item.id);
+            }}
           >
             <img src={source(item.marker)} alt="" draggable={false} />
           </button>
@@ -356,6 +545,7 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
             className="migration-retry"
             onClick={() => {
               setFailed(false);
+              setImagesReady(false);
               setRevision((previous) => previous + 1);
             }}
           >
@@ -365,9 +555,12 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
         <div className="migration-tools">
           <button
             aria-label="沿路线飞行"
-            title="沿路线飞行"
+            title={flying ? '暂停飞行' : '沿路线飞行'}
             aria-pressed={flying}
-            onClick={() => (flying ? flight.current?.cancel() : flyRoute())}
+            onClick={() => {
+              autoConsumed.current = true;
+              flying ? stopFlight() : flyRoute();
+            }}
           >
             <Bird size={16} />
           </button>
@@ -375,7 +568,8 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
             aria-label="放大操作"
             title="放大操作"
             onClick={() => {
-              flight.current?.cancel();
+              autoConsumed.current = true;
+              stopFlight();
               setExpanded(true);
               dialog.current?.showModal();
             }}
@@ -386,9 +580,10 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
             aria-label="还原位置"
             title="还原位置"
             onClick={() => {
-              flight.current?.cancel();
+              autoConsumed.current = true;
+              stopFlight();
               setPoints({});
-              setGull(initialGull);
+              placeGull(initialGull);
               setActive(config.stops[0].id);
               lastStop.current = config.stops[0].id;
               setPinged(null);

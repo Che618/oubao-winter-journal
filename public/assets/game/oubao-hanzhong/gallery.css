@@ -1,0 +1,126 @@
+.gallery-screen {
+  background: #8fbfaf;
+}
+.gallery-art-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1511 / 2845;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.gallery-art-cards {
+  position: absolute;
+  inset: 0;
+}
+.gallery-art-scene .gallery-art-card,
+.gallery-art-action {
+  position: absolute;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  touch-action: manipulation;
+}
+.gallery-art-action {
+  min-height: 44px;
+}
+.gallery-art-scene .gallery-art-card img,
+.gallery-art-action img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+.gallery-art-scene .gallery-art-card:hover img {
+  transform: none;
+}
+.gallery-art-action img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: auto;
+}
+.gallery-art-card:focus-visible,
+.gallery-art-action:focus-visible {
+  outline: 3px solid #8b6141;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.gallery-support-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 12px max(16px, var(--safe-right)) calc(24px + var(--safe-bottom))
+    max(16px, var(--safe-left));
+}
+.gallery-support-actions .primary-btn,
+.gallery-support-actions .secondary-btn {
+  width: 100%;
+  max-width: 360px;
+  font-size: 14px;
+}
+.gallery-support-actions .text-btn {
+  margin-top: 0;
+  color: #294f40;
+}
+.wallpaper-preview {
+  gap: 8px;
+}
+.wallpaper-preview > img {
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  object-fit: contain;
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+.wallpaper-preview > p {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.wallpaper-preview-nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  color: #fff5df;
+  font-size: 13px;
+}
+.wallpaper-preview-nav .round-btn {
+  color: var(--ink);
+}
+.wallpaper-preview .wallpaper-save-hint {
+  color: #fff5df;
+  font-size: 12px;
+}
+.wallpaper-preview .primary-btn {
+  flex: 0 0 auto;
+}
+@media (max-height: 450px) {
+  .wallpaper-preview {
+    gap: 5px;
+  }
+  .wallpaper-preview > p {
+    font-size: 12px;
+  }
+  .wallpaper-preview .wallpaper-save-hint {
+    display: none;
+  }
+  .wallpaper-preview .primary-btn {
+    min-height: 44px;
+    padding-block: 9px;
+  }
+}

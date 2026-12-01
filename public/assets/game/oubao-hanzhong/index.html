@@ -13,8 +13,10 @@
   <link rel="icon" href="assets/oubao.webp" type="image/webp">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="responsive.css">
+  <link rel="stylesheet" href="gallery.css">
   <script defer src="assets/qrcode.min.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="assets/gallery/artwork.js"></script>
+  <script defer src="app.js?v=gallery-20261202"></script>
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true">
@@ -234,21 +236,19 @@
         </div>
       </section>
 
-      <section id="gallery" class="screen paper-screen screen-scroll gallery-screen">
-        <div class="paper-content gallery-content">
-          <span class="chapter-kicker"><span>第五幕</span>通关奖励</span>
-          <h2 class="page-title">鸥宝的汉中越冬大合影</h2>
-          <p class="page-lead">恭喜通关！集齐生态印章，解锁全部 6 张限定高清壁纸。</p>
-          <div class="gallery-stamps" id="galleryStamps"></div>
-          <div id="wallpaperGrid" class="wallpaper-grid"></div>
-          <div class="gallery-actions">
-            <p class="secondary-btn" role="status"><svg><use href="#i-download"></use></svg>点击每张壁纸旁的按钮分别保存</p>
+      <section id="gallery" class="screen screen-scroll gallery-screen">
+        <div id="galleryArtwork" class="gallery-art-scene">
+          <h2 class="sr-only">鸥宝的汉中越冬大合影</h2>
+          <p class="sr-only">恭喜通关！集齐生态印章，解锁六张限定壁纸。点击任意图片预览，长按单张保存，或打包下载全部六张。</p>
+          <div id="wallpaperGrid" class="gallery-art-cards"></div>
+          <button id="saveSingleWallpaperBtn" class="gallery-art-action" aria-label="长按单张壁纸保存"></button>
+          <a id="downloadAllWallpapersBtn" class="gallery-art-action" aria-label="一键打包下载全部6张壁纸" download="鸥宝越冬志-第一章-6张手机壁纸.zip"></a>
+        </div>
+          <div class="gallery-support-actions">
             <button id="posterBtn" class="secondary-btn"><svg><use href="#i-camera"></use></svg>生成我的护鸥明信片</button>
             <button id="finishBookBtn" class="primary-btn is-hidden"><svg><use href="#i-arrow-right"></use></svg>结束游戏，继续阅读</button>
             <button id="revisitBtn" class="text-btn"><svg><use href="#i-map"></use></svg>再逛一次湿地</button>
           </div>
-          <p class="save-tip">单张壁纸可点击图片预览，长按图片或点击下载按钮保存</p>
-        </div>
       </section>
     </main>
 

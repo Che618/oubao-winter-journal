@@ -16,14 +16,8 @@
     { key: "guard", name: "湿地守护章", short: "湿地守护" }
   ];
 
-  const wallpapers = [
-    { thumb: "mountain.webp", file: "01-秦岭暖冬.jpg", title: "秦岭挡寒，汉中好暖和呀！", label: "气候篇" },
-    { thumb: "fish.webp", file: "02-汉江鲜鱼.jpg", title: "汉江的水，鲜鱼管够！", label: "水质篇" },
-    { thumb: "ibis-branch.webp", file: "03-朱鹮邻居.jpg", title: "和国宝朱鹮当邻居，生态超级棒！", label: "邻居篇" },
-    { thumb: "wallpapers/thumb-04.webp", file: "04-橘子海落日.jpg", title: "吹着暖和江风，看橘子海落日", label: "落日篇" },
-    { thumb: "humans.webp", file: "05-温柔汉中.jpg", title: "汉中的人类太温柔啦，全五星好评！", label: "人文篇" },
-    { thumb: "group.webp", file: "06-湿地大合影.jpg", title: "我和汉中小伙伴的合影", label: "双鸟同框隐藏款", hidden: true }
-  ];
+  const galleryArtwork = window.oubaoGalleryArtwork;
+  const wallpapers = galleryArtwork?.wallpapers || [];
 
   const quizData = [
     {
@@ -1648,15 +1642,23 @@
 
   /* Gallery */
   function renderGallery() {
-    $("#galleryStamps").innerHTML = stampDefs.map((def) => `<span class="stamp-seal"><svg><use href="#i-paw"></use></svg>${def.short}</span>`).join("");
+    if (!galleryArtwork) {
+      toast("壁纸素材暂未加载，请刷新页面后重试。");
+      return;
+    }
+    const position = box => `left:${box.x / galleryArtwork.width * 100}%;top:${box.y / galleryArtwork.height * 100}%;width:${box.width / galleryArtwork.width * 100}%;height:${box.height / galleryArtwork.height * 100}%`;
+    $("#galleryArtwork").style.backgroundImage = `url("${asset(galleryArtwork.background)}")`;
     $("#wallpaperGrid").innerHTML = wallpapers.map((item, index) => `
-      <article class="wallpaper-card ${item.hidden ? "hidden-card" : ""}">
-        ${item.hidden ? '<span class="hidden-label">隐藏款 · 双鸟同框</span>' : ""}
-        <button class="wallpaper-open" data-wallpaper="${index}" aria-label="预览${item.label}壁纸"><img src="${asset(item.thumb)}" alt="${item.title}" loading="lazy"></button>
-        <div class="wallpaper-caption">${item.title}</div>
-        <a class="wallpaper-download" href="${asset(`wallpapers/${item.file}`)}" download="${item.file}" aria-label="下载${item.label}高清壁纸"><svg><use href="#i-download"></use></svg></a>
-      </article>`).join("");
+      <button class="gallery-art-card wallpaper-open" data-wallpaper="${index}" aria-label="预览${item.label}壁纸" style="${position(item.placement)}"><img src="${asset(item.thumb)}" alt="${item.title}" decoding="async" draggable="false"></button>`).join("");
     $$("[data-wallpaper]").forEach((button) => button.addEventListener("click", () => previewWallpaper(Number(button.dataset.wallpaper))));
+    const single = $("#saveSingleWallpaperBtn");
+    const bundle = $("#downloadAllWallpapersBtn");
+    single.style.cssText = position(galleryArtwork.buttons[0]);
+    bundle.style.cssText = position(galleryArtwork.buttons[1]);
+    single.innerHTML = `<img src="${asset(galleryArtwork.buttons[0].src)}" alt="" decoding="async">`;
+    bundle.innerHTML = `<img src="${asset(galleryArtwork.buttons[1].src)}" alt="" decoding="async">`;
+    single.onclick = () => previewWallpaper(Math.max(0, Math.min(5, state.selectedWallpaper || 0)));
+    bundle.href = asset(galleryArtwork.archive);
   }
 
   function previewWallpaper(index) {
@@ -1669,12 +1671,20 @@
       <div class="wallpaper-preview" role="dialog" aria-modal="true" aria-label="壁纸预览">
         <button class="modal-close" aria-label="关闭"><svg><use href="#i-close"></use></svg></button>
         <img src="${asset(`wallpapers/${item.file}`)}" alt="${item.title}">
-        <p>${item.title}${item.hidden ? "<br>红嘴鸥 × 朱鹮，祝你今年“鸥”气满满，好事成双！" : ""}</p>
-        <a class="primary-btn" href="${asset(`wallpapers/${item.file}`)}" download="${item.file}"><svg><use href="#i-download"></use></svg>保存高清原图</a>
+        <p>${item.title}</p>
+        <nav class="wallpaper-preview-nav" aria-label="切换壁纸">
+          <button class="round-btn" data-preview-previous aria-label="上一张壁纸"><svg><use href="#i-arrow-left"></use></svg></button>
+          <span aria-live="polite">${index + 1} / ${wallpapers.length}</span>
+          <button class="round-btn" data-preview-next aria-label="下一张壁纸"><svg><use href="#i-arrow-right"></use></svg></button>
+        </nav>
+        <p class="wallpaper-save-hint">手机长按图片保存，也可点击下方按钮下载</p>
+        <a class="primary-btn" href="${asset(`wallpapers/${item.file}`)}" download="${item.download}"><svg><use href="#i-download"></use></svg>下载这张高清壁纸</a>
       </div>`;
     root.classList.add("open");
     $(".modal-backdrop", root).addEventListener("click", closeModal);
     $(".modal-close", root).addEventListener("click", closeModal);
+    $("[data-preview-previous]", root).addEventListener("click", () => previewWallpaper((index + wallpapers.length - 1) % wallpapers.length));
+    $("[data-preview-next]", root).addEventListener("click", () => previewWallpaper((index + 1) % wallpapers.length));
   }
 
   function loadImage(src) {

@@ -91,13 +91,13 @@ for (const viewport of [
     await page.locator('#giftBtn').click();
     await page.locator('#openEnvelopeBtn').click();
     await expect(page.locator('#gallery')).toHaveClass(/active/);
-    const sizes = await page.locator('.wallpaper-download').evaluateAll((links) =>
+    const sizes = await page.locator('.gallery-art-action').evaluateAll((links) =>
       links.map((link) => {
         const rect = link.getBoundingClientRect();
         return [rect.width, rect.height];
       }),
     );
-    expect(sizes).toHaveLength(6);
+    expect(sizes).toHaveLength(2);
     expect(sizes.every(([width, height]) => width >= 44 && height >= 44)).toBe(true);
     await page.locator('.wallpaper-open').first().click();
     const preview = page.locator('.wallpaper-preview');

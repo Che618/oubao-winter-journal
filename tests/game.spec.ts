@@ -114,7 +114,11 @@ test('通关保留六张壁纸下载，点击结束后卸载游戏并直接恢�
   await game.locator('#giftBtn').click();
   await game.locator('#openEnvelopeBtn').click();
   await expect(game.locator('#gallery')).toHaveClass(/active/);
-  await expect(game.locator('.wallpaper-download')).toHaveCount(6);
+  await expect(game.locator('.gallery-art-card')).toHaveCount(6);
+  await expect(game.locator('#downloadAllWallpapersBtn')).toHaveAttribute(
+    'href',
+    /chapter-01-wallpapers.zip$/,
+  );
   await expect(page.locator('.app-shell')).toHaveAttribute('data-game-fullscreen', 'true');
   await game.getByRole('button', { name: '结束游戏，继续阅读' }).click();
   await expect(page.locator('.game-screen-overlay')).toHaveCount(0);

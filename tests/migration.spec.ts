@@ -15,6 +15,10 @@ test('海鸥沿路线飞行，支持暂停、复位、离页停止和关闭动�
   await openMap(page);
   const active = page.locator('.book-page[aria-hidden="false"]');
   const gull = active.locator('.migration-gull');
+  await expect(active.getByRole('button', { name: '沿路线飞行' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   const initial = await gull.getAttribute('style');
   await page.evaluate(() => {
     const audio = window.AudioContext;
@@ -27,7 +31,6 @@ test('海鸥沿路线飞行，支持暂停、复位、离页停止和关闭动�
   });
   await expect(active).toHaveAttribute('data-motion-ready', 'true');
   await expect(active.locator('.migration-mascot')).toHaveCSS('animation-name', 'migration-float');
-  await active.getByRole('button', { name: '沿路线飞行' }).click();
   await expect(active.getByRole('button', { name: '沿路线飞行' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -59,6 +62,11 @@ test('海鸥沿路线飞行，支持暂停、复位、离页停止和关闭动�
     .poll(() => page.locator('.migration-gull').evaluate((el) => el.getAnimations().length))
     .toBe(0);
   await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await expect(active.getByRole('button', { name: '沿路线飞行' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await active.getByRole('button', { name: '沿路线飞行' }).click();
   await expect(active.getByRole('button', { name: '沿路线飞行' })).toHaveAttribute(
     'aria-pressed',
     'false',

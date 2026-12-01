@@ -18,6 +18,9 @@ playwright-report/
 *.tar
 *.gz
 
+# Published wallpaper download requested by the reader; source archives stay excluded.
+!/public/assets/game/oubao-hanzhong/assets/wallpapers/chapter-01-wallpapers.zip
+
 # 本地环境变量与编辑器临时文件
 .env
 .env.*
