@@ -97,7 +97,7 @@ test('真实媒体播放时暂停BGM，视频暂停后恢复，关闭音乐后�
     video.id = 'test-video';
     video.src = new URL('audio/dream-culture-web.mp3', location.href).href;
     video.muted = true;
-    document.querySelector('.book-page[aria-hidden="false"] .page-inner')!.append(video);
+    document.querySelector('.book-page[aria-hidden="false"]')!.append(video);
     await video.play();
   });
   await expect.poll(() => paused(page)).toBe(true);
@@ -120,7 +120,7 @@ test('音频加载失败可重试，不影响翻书', async ({ page }) => {
   await page.getByRole('button', { name: '翻开我们的故事' }).click();
   const toggle = page.getByRole('button', { name: '背景音乐' });
   await expect(toggle).toContainText('重试音乐');
-  await expect(page.locator('.reading-position')).toContainText('目录');
+  await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
   await page.unroute('**/audio/dream-culture-web.mp3');
   await toggle.click();
   await expect.poll(() => paused(page)).toBe(false);

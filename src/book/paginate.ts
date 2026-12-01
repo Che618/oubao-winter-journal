@@ -27,24 +27,57 @@ function flowPage(chapter: ChapterContent, section: FlowSection): FlowPage {
 }
 
 export function buildPages(chapter: ChapterContent): BookPage[] {
-  return [
-    { id: 'cover', kind: 'cover' },
-    { id: 'contents', kind: 'contents' },
-    { id: `${chapter.id}-intro`, kind: 'intro' },
-    flowPage(chapter, 'diary'),
-    { id: `${chapter.id}-video`, kind: 'video' },
-    flowPage(chapter, 'article'),
-    ...(chapter.album ?? []).map((spread) => ({
-      id: `${chapter.id}-${spread.id}`,
-      kind: 'album' as const,
-      spread,
-    })),
-    ...(chapter.journey
+  const designedDiary = chapter.diaryPages?.length;
+  const albumPhotos = [
+    ...(chapter.album?.flatMap((spread) => spread.photos) ?? []),
+    ...(chapter.galleryExtras ?? []),
+  ];
+  const pages: BookPage[] = [{ id: 'cover', kind: 'cover' }];
+  if (designedDiary) {
+    pages.push({
+      id: `${chapter.id}-diary-art-1`,
+      kind: 'diaryArt',
+      artwork: chapter.diaryPages![0].src,
+      alt: chapter.diaryPages![0].alt,
+      footprints: chapter.diaryPages![0].footprints,
+    });
+    pages.push({ id: `${chapter.id}-video`, kind: 'video' });
+    if (chapter.diaryPages![1])
+      pages.push({
+        id: `${chapter.id}-diary-art-2`,
+        kind: 'diaryArt',
+        artwork: chapter.diaryPages![1].src,
+        alt: chapter.diaryPages![1].alt,
+        footprints: chapter.diaryPages![1].footprints,
+      });
+  } else {
+    pages.push({ id: 'contents', kind: 'contents' });
+    pages.push({ id: `${chapter.id}-intro`, kind: 'intro' });
+    pages.push(flowPage(chapter, 'diary'));
+    pages.push({ id: `${chapter.id}-video`, kind: 'video' });
+  }
+  pages.push(flowPage(chapter, 'article'));
+  if (albumPhotos.length) {
+    const first = chapter.album![0];
+    pages.push({
+      id: `${chapter.id}-album-all`,
+      kind: 'album',
+      spread: { ...first, id: 'album-all', photos: albumPhotos },
+    });
+  }
+  pages.push(
+    ...(chapter.journey ? [{ id: `${chapter.id}-journey`, kind: 'journey' as const }] : []),
+    ...(chapter.game
       ? [
-          { id: `${chapter.id}-journey`, kind: 'journey' as const },
-          { id: `${chapter.id}-aerial`, kind: 'aerial' as const },
+          {
+            id: `${chapter.id}-game`,
+            kind: 'game' as const,
+            src: chapter.game.src,
+            title: chapter.game.title,
+          },
         ]
       : []),
+    ...(chapter.journey ? [{ id: `${chapter.id}-aerial`, kind: 'aerial' as const }] : []),
     ...(chapter.activities ?? []).map((activity) => ({
       id: `${chapter.id}-${activity.id}`,
       kind: 'activity' as const,
@@ -52,5 +85,6 @@ export function buildPages(chapter: ChapterContent): BookPage[] {
     })),
     { id: `${chapter.id}-letter`, kind: 'letter' },
     { id: `${chapter.id}-back-cover`, kind: 'backCover' },
-  ];
+  );
+  return pages;
 }

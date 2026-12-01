@@ -71,9 +71,11 @@ export const FlipBook = forwardRef<BookHandle, Props>(function FlipBook(props, r
       element.className = `book-page page-${page.kind}`;
       if (page.kind === 'contents' && live.current.chapter.contentsDesign)
         element.classList.add('has-contents-design');
+      if (page.kind === 'diaryArt') element.classList.add('has-diary-artwork');
       if (page.kind === 'journey' && live.current.chapter.journey?.map) {
         element.classList.add('has-migration-map');
       }
+      if (page.kind === 'game') element.classList.add('page-game');
       element.dataset.pageId = page.id;
       element.dataset.pageKind = page.kind;
       element.setAttribute('aria-label', page.kind === 'cover' ? '日记本封面' : `第${index}页`);
@@ -122,6 +124,9 @@ export const FlipBook = forwardRef<BookHandle, Props>(function FlipBook(props, r
         node.querySelectorAll<HTMLVideoElement>('video[data-poster]').forEach((video) => {
           if (!video.poster) video.poster = video.dataset.poster!;
         });
+        node.querySelectorAll<HTMLImageElement>('.diary-art-image[data-src]').forEach((image) => {
+          if (!image.src) image.src = image.dataset.src!;
+        });
       }
     };
     const setMotionReady = (index: number, ready: boolean) => {
@@ -168,7 +173,11 @@ export const FlipBook = forwardRef<BookHandle, Props>(function FlipBook(props, r
               next={next}
               navigate={(section) => {
                 const target = pages.findIndex((item) =>
-                  item.kind === 'flow' ? item.section === section : item.kind === section,
+                  item.kind === 'flow'
+                    ? item.section === section
+                    : section === 'diary'
+                      ? item.kind === 'diaryArt' || item.kind === 'intro'
+                      : item.kind === section,
                 );
                 if (target >= 0) {
                   live.current.onRead();
@@ -213,8 +222,10 @@ export const FlipBook = forwardRef<BookHandle, Props>(function FlipBook(props, r
       if (!pointer) return;
       const dx = e.clientX - pointer.x,
         dy = e.clientY - pointer.y;
+      const inCarousel = e.target instanceof Element && !!e.target.closest('.album-carousel');
       if (pointer.folding) book.userStop(point(e));
-      else if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) dx < 0 ? next() : previous();
+      else if (!inCarousel && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5)
+        dx < 0 ? next() : previous();
       pointer = null;
       if (container.hasPointerCapture(e.pointerId)) container.releasePointerCapture(e.pointerId);
     };

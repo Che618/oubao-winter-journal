@@ -25,6 +25,7 @@ import { useBackgroundMusic } from './book/useBackgroundMusic';
 
 const pageNames: Record<BookPage['kind'], string> = {
   cover: '封面',
+  diaryArt: '鸥宝日记',
   backCover: '合上日记',
   album: '汉江影像',
   contents: '目录',
@@ -32,6 +33,7 @@ const pageNames: Record<BookPage['kind'], string> = {
   flow: '日记',
   video: '影像日记',
   journey: '来时的路',
+  game: '汉中暖冬游戏',
   aerial: '鸟瞰汉江',
   activity: '和鸥宝一起玩',
   letter: '江边悄悄话',
@@ -127,12 +129,20 @@ export default function App() {
         try {
           const nextPages = buildPages(content);
           const previous = savedPosition.current;
+          const savedPageIndex =
+            previous?.chapterId === content.id
+              ? nextPages.findIndex((page) => page.id === previous.pageId)
+              : -1;
           const nextIndex =
             previous?.chapterId === content.id
-              ? Math.max(
-                  0,
-                  nextPages.findIndex((page) => page.id === previous.pageId),
-                )
+              ? savedPageIndex >= 0
+                ? savedPageIndex
+                : content.diaryPages?.length
+                  ? Math.max(
+                      0,
+                      nextPages.findIndex((page) => page.kind === 'diaryArt'),
+                    )
+                  : Math.max(0, Math.min(previous.pageIndex, nextPages.length - 1))
               : 0;
           setIndex(nextIndex);
           setPages(nextPages);
@@ -168,7 +178,7 @@ export default function App() {
       setMenu(false);
       music.startReading();
       if (id === chapterId) {
-        const first = pages.findIndex((page) => page.kind === 'intro');
+        const first = pages.findIndex((page) => page.kind === 'diaryArt' || page.kind === 'intro');
         book.current?.goTo(Math.max(0, first));
       } else {
         savedPosition.current = { chapterId: id, pageId: `${id}-intro`, pageIndex: 2 };
@@ -212,6 +222,7 @@ export default function App() {
       if (
         menu ||
         image ||
+        (event.target instanceof Element && event.target.closest('.album-carousel')) ||
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement
       )
@@ -230,6 +241,14 @@ export default function App() {
   }, [menu, image]);
 
   const currentPage = pages[index];
+  const previousGamePage = useRef(false);
+  useEffect(() => {
+    const isGamePage = currentPage?.kind === 'game';
+    if (previousGamePage.current !== isGamePage) {
+      previousGamePage.current = isGamePage;
+      music.startReading();
+    }
+  }, [currentPage?.kind, music.startReading]);
   const progress = pages.length > 1 ? index / (pages.length - 1) : 0;
   const sections = pages.reduce<{ title: string; index: number }[]>((result, page, i) => {
     const title = getPageName(page);
@@ -242,6 +261,7 @@ export default function App() {
       className="app-shell"
       data-motion={motion.enabled ? 'on' : 'off'}
       data-map-page={currentPage?.kind === 'journey' && !!content?.journey?.map}
+      data-diary-page={currentPage?.kind === 'diaryArt'}
       style={
         {
           '--paper-image': `url("${asset('paper.webp')}")`,
@@ -253,6 +273,7 @@ export default function App() {
           '--contents-image': `url("${content?.contentsDesign ?? asset('notebook-blank.webp')}")`,
           '--migration-paper': `url("${content?.journey?.map?.paper ?? asset('notebook-blank.webp')}")`,
           '--migration-scene': `url("${content?.journey?.map?.scene ?? asset('screen/notebook-scene.webp')}")`,
+          '--diary-scene': `url("${currentPage?.kind === 'diaryArt' ? currentPage.artwork : ''}")`,
         } as React.CSSProperties
       }
     >

@@ -1,4 +1,5 @@
 import { asset, type ChapterContent, type ContentBlock } from '../types';
+import routePoints from './chapter-01-route.json';
 
 const p = (text: string): ContentBlock => ({ type: 'paragraph', text });
 const photo = (number: number, alt: string, caption: string): ContentBlock => ({
@@ -16,6 +17,22 @@ const albumPhoto = (number: number, alt: string, caption: string) => ({
 const chapter: ChapterContent = {
   id: 'chapter-01',
   contentsDesign: asset('screen/notebook-chapter.webp'),
+  diaryPages: [
+    {
+      src: asset('chapter-01/diary-1.webp'),
+      alt: '鸥宝日记第一页：来自西伯利亚的小红嘴鸥鸥宝第一次远行',
+      footprints: Array.from({ length: 9 }, (_, index) =>
+        asset(`chapter-01/diary-step-${index + 1}.webp`),
+      ),
+    },
+    {
+      src: asset('chapter-01/diary-2.webp'),
+      alt: '鸥宝日记第二页：鸥宝带着期待踏上奇妙的远行',
+      footprints: Array.from({ length: 9 }, (_, index) =>
+        asset(`chapter-01/diary-step-${index + 1}.webp`),
+      ),
+    },
+  ],
   opening: {
     greeting: '你好呀，我是',
     title: '鸥宝！',
@@ -50,6 +67,28 @@ const chapter: ChapterContent = {
     ],
     signature: '——鸥宝在汉中越冬的第1天',
   },
+  galleryExtras: [
+    {
+      src: asset('oubao.webp'),
+      alt: '鸥宝展开翅膀向新朋友打招呼',
+      caption: '你好呀，我是鸥宝。',
+    },
+    {
+      src: asset('family.webp'),
+      alt: '鸥宝和爸爸妈妈一家三口',
+      caption: '第一次和爸爸妈妈一起远行。',
+    },
+    {
+      src: asset('mother.webp'),
+      alt: '围着粉色围巾的鸥宝妈妈',
+      caption: '妈妈一路在前面照顾我。',
+    },
+    {
+      src: asset('father.webp'),
+      alt: '戴着墨镜、带着相机的鸥宝爸爸',
+      caption: '爸爸把旅途也认真记录下来。',
+    },
+  ],
   video: {
     title: '鸥宝的 Vlog',
     poster: asset('chapter-01/vlog-poster.webp'),
@@ -110,6 +149,7 @@ const chapter: ChapterContent = {
       route: asset('chapter-01/migration/route.webp'),
       cursor: asset('chapter-01/migration/gull.webp'),
       mascot: asset('chapter-01/migration/oubao-flying.webp'),
+      routePoints,
       stops: [
         {
           id: 'siberia',
@@ -167,6 +207,10 @@ const chapter: ChapterContent = {
         },
       ],
     },
+  },
+  game: {
+    src: asset('game/oubao-hanzhong/index.html'),
+    title: '鸥宝的汉中暖冬手账互动游戏',
   },
   album: [
     {

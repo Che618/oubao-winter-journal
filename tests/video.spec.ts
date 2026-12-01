@@ -13,15 +13,16 @@ test('视频承接日记并引出稿件，点击前不下载，播放时停BGM�
     .locator('.book-page')
     .evaluateAll((pages) => pages.map((page) => page.getAttribute('data-page-kind')));
   const videoIndex = order.indexOf('video');
-  expect(order.slice(0, videoIndex).filter((kind) => kind === 'flow').length).toBeGreaterThan(0);
-  expect(order[videoIndex + 1]).toBe('flow');
+  expect(order.slice(0, videoIndex)).toEqual(['cover', 'diaryArt']);
+  expect(order[videoIndex + 1]).toBe('diaryArt');
   expect(requests).toHaveLength(0);
   await page.getByRole('button', { name: '翻开我们的故事' }).click();
-  await page
-    .getByRole('navigation', { name: '本章阅读目录' })
-    .getByRole('button', { name: '影像日记' })
-    .click();
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
   const video = page.locator('.book-page[aria-hidden="false"] video');
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-motion-ready',
+    'true',
+  );
   await expect(video).toHaveAttribute('preload', 'none');
   await expect(video).toHaveAttribute('playsinline', '');
   await expect(page.locator('.book-page[aria-hidden="false"] .ai-disclosure')).toContainText('AI');
@@ -42,11 +43,15 @@ test('视频承接日记并引出稿件，点击前不下载，播放时停BGM�
   await expect.poll(() => audio.evaluate((el) => (el as HTMLAudioElement).paused)).toBe(true);
   await page.screenshot({ path: 'test-results/video-playing.png' });
   await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('江边剪报');
   const hiddenVideo = page.locator('video');
   await expect.poll(() => hiddenVideo.evaluate((el) => (el as HTMLVideoElement).paused)).toBe(true);
   const position = await hiddenVideo.evaluate((el) => (el as HTMLVideoElement).currentTime);
   await expect.poll(() => audio.evaluate((el) => (el as HTMLAudioElement).paused)).toBe(false);
+  await page.getByRole('button', { name: '上一页', exact: true }).click();
+  await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
   await page.getByRole('button', { name: '上一页', exact: true }).click();
   expect(await video.evaluate((el) => (el as HTMLVideoElement).currentTime)).toBeCloseTo(
     position,

@@ -17,7 +17,11 @@ export interface ChapterContent {
   id: string;
   /** 本章目录的原设计纸页；只含纸张区域，不含外部书本与江景。 */
   contentsDesign?: string;
+  /** 可选的整页日记设计图；配置后按封面、日记图1、视频、日记图2编排。 */
+  diaryPages?: { src: string; alt: string; footprints?: string[] }[];
   album?: { id: string; title: string; photos: { src: string; alt: string; caption: string }[] }[];
+  /** 可选的角色插画，在章节横向相簿末尾一起浏览。 */
+  galleryExtras?: { src: string; alt: string; caption: string }[];
   opening: {
     greeting?: string;
     title: string;
@@ -44,6 +48,8 @@ export interface ChapterContent {
     aerial: { src: string; alt: string; panoramaUrl?: string };
     map?: MigrationMapConfig;
   };
+  /** 可选的独立互动网页，作为本章翻页内容嵌入并按需加载。 */
+  game?: { src: string; title: string };
   /** 后续小课堂、拼图等在此注册，不必改动翻书逻辑。 */
   activities?: ActivityConfig[];
   ending: { text: string; nextChapterId?: string };
@@ -56,6 +62,8 @@ export interface MigrationMapConfig {
   route: string;
   cursor: string;
   mascot: string;
+  /** 沿手绘路线取样的控制点，坐标同样基于原地图尺寸。 */
+  routePoints?: { x: number; y: number }[];
   /** 坐标以原地图2480×3508为基准，来源是提供的预览图。 */
   stops: {
     id: string;
@@ -92,6 +100,7 @@ export interface FlowPage {
 }
 export type BookPage =
   | { id: string; kind: 'album'; spread: NonNullable<ChapterContent['album']>[number] }
+  | { id: string; kind: 'diaryArt'; artwork: string; alt: string; footprints?: string[] }
   | {
       id: string;
       kind:
@@ -104,6 +113,7 @@ export type BookPage =
         | 'letter'
         | 'backCover';
     }
+  | { id: string; kind: 'game'; src: string; title: string }
   | { id: string; kind: 'activity'; activity: ActivityConfig }
   | FlowPage;
 

@@ -16,6 +16,15 @@ test('海鸥沿路线飞行，支持暂停、复位、离页停止和关闭动�
   const active = page.locator('.book-page[aria-hidden="false"]');
   const gull = active.locator('.migration-gull');
   const initial = await gull.getAttribute('style');
+  await page.evaluate(() => {
+    const audio = window.AudioContext;
+    const original = audio.prototype.createOscillator;
+    (window as typeof window & { stopBeepCount: number }).stopBeepCount = 0;
+    audio.prototype.createOscillator = function () {
+      (window as typeof window & { stopBeepCount: number }).stopBeepCount += 1;
+      return original.call(this);
+    };
+  });
   await expect(active).toHaveAttribute('data-motion-ready', 'true');
   await expect(active.locator('.migration-mascot')).toHaveCSS('animation-name', 'migration-float');
   await active.getByRole('button', { name: '沿路线飞行' }).click();
@@ -35,16 +44,28 @@ test('海鸥沿路线飞行，支持暂停、复位、离页停止和关闭动�
     'false',
   );
   await expect(active.locator('[role="status"]').first()).toContainText('汉中');
+  await expect(active.locator('.migration-point.is-ping')).toHaveCount(1);
+  expect(
+    await page.evaluate(() => (window as typeof window & { stopBeepCount: number }).stopBeepCount),
+  ).toBe(1);
   expect(await gull.getAttribute('style')).not.toBe(initial);
   await active.getByRole('button', { name: '还原位置' }).click();
   expect(await gull.getAttribute('style')).toBe(initial);
   await active.getByRole('button', { name: '沿路线飞行' }).click();
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await expect(page.locator('.reading-position')).toContainText('汉中暖冬游戏');
+  await expect(page.locator('.book-page[aria-hidden="false"] iframe')).toHaveAttribute(
+    'data-loaded',
+    'true',
+  );
   await page.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('鸟瞰汉江');
   await expect(page.locator('.app-shell')).toHaveAttribute('data-map-page', 'false');
   await expect
     .poll(() => page.locator('.migration-gull').evaluate((el) => el.getAnimations().length))
     .toBe(0);
+  await page.getByRole('button', { name: '上一页', exact: true }).click();
+  await expect(page.locator('.reading-position')).toContainText('汉中暖冬游戏');
   await page.getByRole('button', { name: '上一页', exact: true }).click();
   await expect(active.getByRole('button', { name: '沿路线飞行' })).toHaveAttribute(
     'aria-pressed',
@@ -60,6 +81,11 @@ test('连续拖动只测量一次地图，位置更新跟随指针且没有误�
   await openMap(page);
   const gull = page.locator('.book-page[aria-hidden="false"] .migration-gull');
   const initial = await gull.boundingBox();
+  const board = page.locator('.book-page[aria-hidden="false"] .migration-board');
+  const mapBox = await board.boundingBox();
+  const mapWidth = mapBox!.width;
+  const targetX = initial!.x + initial!.width / 2 + 30;
+  const targetY = initial!.y + initial!.height / 2 + 70;
   await page.evaluate(() => {
     const original = Element.prototype.getBoundingClientRect;
     (window as unknown as { mapMeasurements: number }).mapMeasurements = 0;
@@ -71,14 +97,32 @@ test('连续拖动只测量一次地图，位置更新跟随指针且没有误�
   });
   await page.mouse.move(initial!.x + initial!.width / 2, initial!.y + initial!.height / 2);
   await page.mouse.down();
-  await page.mouse.move(
-    initial!.x + initial!.width / 2 + 30,
-    initial!.y + initial!.height / 2 + 70,
-    { steps: 30 },
-  );
+  await page.mouse.move(targetX, targetY, { steps: 30 });
   const during = await gull.boundingBox();
-  expect(during!.x - initial!.x).toBeCloseTo(30, 0);
-  expect(during!.y - initial!.y).toBeCloseTo(70, 0);
+  const actual = {
+    x: ((during!.x + during!.width / 2 - mapBox!.x) / mapWidth) * 2480,
+    y: ((during!.y + during!.height / 2 - mapBox!.y) / mapWidth) * 2480,
+  };
+  const route = await page.evaluate(async () => {
+    const response = await fetch('/src/content/chapters/chapter-01-route.json');
+    return (await response.json()).map((point: { x: number; y: number }) => [point.x, point.y]);
+  });
+  const routeDistance = Math.min(
+    ...route.slice(0, -1).map((start, index) => {
+      const end = route[index + 1];
+      const dx = end[0] - start[0],
+        dy = end[1] - start[1];
+      const amount = Math.max(
+        0,
+        Math.min(
+          1,
+          ((actual.x - start[0]) * dx + (actual.y - start[1]) * dy) / (dx * dx + dy * dy),
+        ),
+      );
+      return Math.hypot(actual.x - start[0] - amount * dx, actual.y - start[1] - amount * dy);
+    }),
+  );
+  expect(routeDistance).toBeLessThan(2);
   await page.mouse.up();
   const after = await gull.boundingBox();
   expect(after!.x).toBeCloseTo(during!.x, 0);
@@ -138,7 +182,10 @@ test('地图延后加载失败可重试，切页及放大返回后图片仍可�
     .poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
   await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await expect(page.locator('.reading-position')).toContainText('汉中暖冬游戏');
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('鸟瞰汉江');
+  await page.getByRole('button', { name: '上一页', exact: true }).click();
   await page.getByRole('button', { name: '上一页', exact: true }).click();
   await expect(image).toBeVisible();
   await page.getByRole('button', { name: '放大操作' }).click();

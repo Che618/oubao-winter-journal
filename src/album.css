@@ -21,6 +21,91 @@
   flex-direction: column;
   gap: 14px;
 }
+.album-carousel-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-inline: 16px;
+}
+.album-carousel-inner h2 {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: clamp(19px, 5vw, 25px);
+  line-height: 1.45;
+  letter-spacing: 2px;
+}
+.album-carousel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 3px 9% 10px;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+.album-carousel::-webkit-scrollbar {
+  display: none;
+}
+.album-carousel figure {
+  display: flex;
+  flex: 0 0 82%;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  padding: 8px;
+  scroll-snap-align: center;
+  background: #fffcf2;
+  box-shadow: 0 2px 8px #806d4e15;
+}
+.album-carousel .photo-button {
+  flex: 1;
+  min-height: 0;
+}
+.album-carousel img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.album-carousel figcaption {
+  flex-shrink: 0;
+  margin-top: 7px;
+  color: #8e846d;
+  font-size: 10px;
+  line-height: 1.65;
+  text-align: center;
+}
+.album-photo-number {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: #b39b78;
+  font:
+    9px Georgia,
+    serif;
+  text-align: center;
+}
+.album-carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  color: #9a907b;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.album-carousel-controls button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  color: #688274;
+}
+.album-carousel-controls button:disabled {
+  opacity: 0.3;
+}
 .album-inner h2 {
   font-size: clamp(19px, 5vw, 25px);
   line-height: 1.5;

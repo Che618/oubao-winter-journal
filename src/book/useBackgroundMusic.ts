@@ -17,6 +17,7 @@ export function useBackgroundMusic(notify: (text: string) => void) {
     () =>
       requested.current &&
       !document.hidden &&
+      !document.querySelector('.book-page.page-game[aria-hidden="false"]') &&
       !Array.from(document.querySelectorAll('video')).some(
         (video) => !video.paused && !video.ended,
       ),

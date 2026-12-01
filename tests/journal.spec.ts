@@ -19,26 +19,19 @@ test('动态模式翻页后可读，可暂停并记住偏好，系统减少动�
   const toggle = page.getByRole('button', { name: '装饰动效' });
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '翻开我们的故事' }).click();
-  await expect(page.locator('.reading-position')).toContainText('目录');
-  await expect(page.locator('.page-contents')).toHaveAttribute('data-motion-ready', 'true');
-  await goTo(page, '认识鸥宝');
+  await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-motion-ready',
+    'true',
+  );
   await expect
     .poll(() =>
       page
-        .locator('.intro-composition > img')
-        .evaluate((el) =>
-          el.getAnimations().some((animation) => animation.playState === 'running'),
-        ),
+        .locator('.book-page[aria-hidden="false"] .diary-art-footprints img')
+        .first()
+        .evaluate((el) => getComputedStyle(el).animationName),
     )
-    .toBe(true);
-  await goTo(page, '日记');
-  await expect
-    .poll(() =>
-      page
-        .locator('.book-page[aria-hidden="false"] .prose')
-        .evaluate((el) => getComputedStyle(el).opacity),
-    )
-    .toBe('1');
+    .toBe('diary-footstep');
   const position = await page.locator('.reading-position').textContent();
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
@@ -64,7 +57,7 @@ test('动态模式翻页后可读，可暂停并记住偏好，系统减少动�
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(toggle).toBeDisabled();
   await page.getByRole('button', { name: '翻开我们的故事' }).click();
-  await expect(page.locator('.reading-position')).toContainText('目录');
+  await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
   expect(errors).toEqual([]);
 });
 
@@ -73,23 +66,16 @@ test('按顺序翻开、滑动和返回；目录只开放已上线章节', async
   page.on('pageerror', (e) => errors.push(e.message));
   await ready(page);
   await page.getByRole('button', { name: '翻开我们的故事' }).click();
-  await expect(page.locator('.reading-position')).toContainText('目录');
-  await expect(
-    page.getByRole('navigation', { name: '本章阅读目录' }).getByRole('button'),
-  ).toHaveCount(6);
+  await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
+  await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-inner')).toHaveCount(1);
+  await expect(page.locator('.page-contents')).toHaveCount(0);
   await page.getByRole('button', { name: '打开全书目录' }).click();
   await expect(page.locator('.drawer-chapter:disabled')).toHaveCount(7);
   await page.getByRole('button', { name: '关闭目录' }).click();
   await page.getByRole('button', { name: '下一页', exact: true }).click();
-  await expect(page.locator('.reading-position')).toContainText('认识鸥宝');
-  const box = await page.locator('.book-size').boundingBox();
-  await page.mouse.move(box!.x + box!.width - 45, box!.y + box!.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box!.x + 45, box!.y + box!.height / 2, { steps: 8 });
-  await page.mouse.up();
-  await expect(page.locator('.reading-position')).toContainText('日记');
+  await expect(page.locator('.reading-position')).toContainText('影像日记');
   await page.getByRole('button', { name: '上一页', exact: true }).click();
-  await expect(page.locator('.reading-position')).toContainText('认识鸥宝');
+  await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
   await goTo(page, '影像日记');
   await expect(page.locator('[aria-hidden="false"] video')).toHaveAttribute(
     'src',
@@ -159,9 +145,10 @@ for (const viewport of [
       return {
         articleMatches:
           normalized(text('.article-flow [data-source-paragraph]')) === normalized(article),
-        diaryMatches:
-          normalized(text('.diary-flow [data-source-paragraph]')) ===
-          normalized([...chapter.diary.paragraphs, chapter.diary.signature].join('')),
+        diaryMatches: chapter.diaryPages
+          ? document.querySelectorAll('.book-page[data-page-kind="diaryArt"]').length === 2
+          : normalized(text('.diary-flow [data-source-paragraph]')) ===
+            normalized([...chapter.diary.paragraphs, chapter.diary.signature].join('')),
         clipped,
         width: document.documentElement.scrollWidth,
         indentErrors,
@@ -171,36 +158,19 @@ for (const viewport of [
     expect(report.articleMatches).toBe(true);
     expect(report.diaryMatches).toBe(true);
     expect(report.indentErrors).toEqual([]);
-    expect(await page.locator('.book-page[data-page-kind="flow"] .diary-flow').count()).toBe(1);
+    expect(await page.locator('.book-page[data-page-kind="diaryArt"]').count()).toBe(2);
     expect(report.clipped).toBe(0);
     expect(report.width).toBeLessThanOrEqual(viewport.width);
     // 逐页检查真正显示的正文，防止隐藏页的零尺寸掩盖溢出。
-    await goTo(page, '日记');
-    const diaryPage = page.locator('.book-page[aria-hidden="false"] .diary-flow');
-    await expect(diaryPage.locator('[data-source-paragraph]')).toHaveCount(
-      await page.evaluate(async () => {
-        const { default: chapter } = await import('/src/content/chapters/chapter-01.ts' as string);
-        return chapter.diary.paragraphs.length + 1;
-      }),
-    );
-    const footerBeforeScroll = await page
-      .locator('.book-page[aria-hidden="false"] .page-footer')
-      .boundingBox();
-    const scrollBefore = await diaryPage.evaluate((element) => element.scrollTop);
-    const diaryBox = await diaryPage.boundingBox();
-    await page.mouse.move(diaryBox!.x + diaryBox!.width / 2, diaryBox!.y + diaryBox!.height / 2);
-    await page.mouse.wheel(0, 480);
+    await goTo(page, '鸥宝日记');
+    const diaryImage = page.locator('.book-page[aria-hidden="false"] .diary-art-image');
     await expect
-      .poll(() => diaryPage.evaluate((element) => element.scrollTop))
-      .toBeGreaterThan(scrollBefore);
-    await diaryPage.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
-    expect(await diaryPage.evaluate((element) => element.scrollTop)).toBeGreaterThan(scrollBefore);
-    await expect(diaryPage.locator('[data-source-paragraph]').last()).toBeVisible();
-    const footerAfterScroll = await page
-      .locator('.book-page[aria-hidden="false"] .page-footer')
-      .boundingBox();
-    expect(footerAfterScroll!.y).toBeCloseTo(footerBeforeScroll!.y, 0);
-    await diaryPage.evaluate((element) => element.scrollTo({ top: 0 }));
+      .poll(() =>
+        diaryImage.evaluateAll((images) =>
+          Math.max(...images.map((image) => (image as HTMLImageElement).naturalWidth)),
+        ),
+      )
+      .toBeGreaterThan(0);
     await goTo(page, '江边剪报');
     const articlePages = await page.locator('.book-page').count();
     await expect(
@@ -226,8 +196,14 @@ for (const viewport of [
             ),
         )
         .toBe(true);
-      await article.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
-      expect(await article.evaluate((element) => element.scrollTop)).toBeGreaterThan(beginning);
+      const scrollMetrics = await article.evaluate((element) => ({
+        scroll: element.scrollHeight,
+        client: element.clientHeight,
+      }));
+      if (scrollMetrics.scroll > scrollMetrics.client + 1) {
+        await article.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+        expect(await article.evaluate((element) => element.scrollTop)).toBeGreaterThan(beginning);
+      }
       await expect(article.locator('.prose > p').last()).toBeVisible();
       await expect(currentPage.getByRole('button', { name: '上滑，继续读' })).toBeHidden();
       await article.evaluate((element) => element.scrollTo({ top: 0 }));
@@ -313,7 +289,8 @@ test('只新增章节配置即可切换第二章，并复用小课堂与公众�
   await expect(page.locator('textarea')).toHaveCount(0);
   await page.getByRole('button', { name: '打开全书目录' }).click();
   await page.locator('.drawer-chapter').filter({ hasText: '先至' }).click();
-  await expect(page.locator('.book-page[aria-hidden="false"] h2')).toHaveText('鸥宝！');
+  await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
+  await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-inner')).toHaveCount(1);
   await goTo(page, '江边悄悄话');
   await expect(
     page.locator('.book-page[aria-hidden="false"] .wechat-comment-invitation'),

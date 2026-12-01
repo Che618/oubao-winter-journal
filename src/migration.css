@@ -92,6 +92,10 @@
   box-shadow: 0 0 0 2px #fff9dd88;
   pointer-events: none;
 }
+.migration-point.is-ping:after {
+  border-color: #ed8064;
+  box-shadow: 0 0 0 5px #f39a6b60;
+}
 .migration-gull {
   width: 36px;
   z-index: 5;
@@ -223,6 +227,16 @@
   }
   100% {
     transform: scale(1.7);
+    opacity: 0;
+  }
+}
+@keyframes migration-stop-ping {
+  0% {
+    transform: scale(0.7);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2);
     opacity: 0;
   }
 }

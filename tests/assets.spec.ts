@@ -36,14 +36,18 @@ test('第一章28张素材全部有网页用途，18张照片完整编入相簿'
     ].join('\n'),
   );
   for (const entry of manifest)
-    expect(rendered, `未展示：${entry.source}`).toContain(
-      `assets/${entry.asset.startsWith('notebook-') ? 'screen/' : ''}${entry.asset}`,
-    );
+    if (entry.asset === 'footprint.webp') {
+      expect(rendered, `未展示：${entry.source}`).toContain('assets/chapter-01/diary-step-1.webp');
+    } else {
+      expect(rendered, `未展示：${entry.source}`).toContain(
+        `assets/${entry.asset.startsWith('notebook-') ? 'screen/' : ''}${entry.asset}`,
+      );
+    }
   const photos = await page
-    .locator('.album-photos img')
+    .locator('.album-carousel img')
     .evaluateAll((images) => images.map((image) => image.getAttribute('data-src')));
-  expect(new Set(photos).size).toBe(18);
-  expect(await page.locator('.family-companions img').count()).toBe(3);
+  expect(new Set(photos).size).toBe(22);
+  expect(await page.locator('.family-companions img').count()).toBe(0);
   expect(await page.locator('.page-artwork').count()).toBe(0);
 });
 
@@ -73,7 +77,7 @@ for (const viewport of [
   { width: 320, height: 568 },
   { width: 390, height: 844 },
 ]) {
-  test(`${viewport.width}px 首页直接用原封面，本章目录能跳转，18张照片完整显示且可放大`, async ({
+  test(`${viewport.width}px 首页直接用原封面，两张日记设计页和18张照片均可浏览`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -90,13 +94,22 @@ for (const viewport of [
       );
     });
     await expect(page.locator('.page-cover')).toHaveCSS('background-image', /notebook-title.webp/);
-    await page.screenshot({ path: `test-results/cover-${viewport.width}.png` });
     await page.getByRole('button', { name: '翻开我们的故事' }).click();
-    await expect(page.locator('.reading-position')).toContainText('目录');
-    await page.screenshot({ path: `test-results/contents-${viewport.width}.png` });
+    await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
+    await expect(page.locator('.page-contents')).toHaveCount(0);
+    const diary = page.locator('.book-page[aria-hidden="false"] .diary-art-inner');
+    await expect(diary).toHaveCount(1);
+    await expect(diary.locator('.diary-art-footprints img')).toHaveCount(9);
+    await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-1.webp$/);
+    await expect(diary.locator('.diary-art-footprints img').first()).toHaveAttribute(
+      'src',
+      /diary-step-1.webp$/,
+    );
+    await page.screenshot({ path: `test-results/diary-design-${viewport.width}.png` });
+    await page.getByRole('button', { name: '打开全书目录' }).click();
     await page
-      .getByRole('navigation', { name: '本章阅读目录' })
-      .getByRole('button', { name: '汉江影像' })
+      .locator('.section-tabs')
+      .getByRole('button', { name: '汉江影像', exact: true })
       .click();
     await expect(page.locator('.reading-position')).toContainText('汉江影像');
     let spreads = 0;
@@ -107,6 +120,7 @@ for (const viewport of [
       const previousId = await current.getAttribute('data-page-id');
       if (kind === 'album') {
         spreads++;
+        await expect(current.locator('.album-carousel figure')).toHaveCount(22);
         const images = current.locator('img');
         await expect
           .poll(() =>
@@ -117,16 +131,34 @@ for (const viewport of [
           .toBe(true);
         const layout = await current.locator('.page-inner').evaluate((inner) => ({
           fits: inner.scrollHeight <= inner.clientHeight + 1,
-          images: Array.from(inner.querySelectorAll('img')).every(
-            (image) => image.clientHeight > 40 && getComputedStyle(image).objectFit === 'contain',
+          images: Array.from(inner.querySelectorAll('.album-carousel img')).every(
+            (image) => getComputedStyle(image).objectFit === 'contain',
           ),
+          imageCount: inner.querySelectorAll('.album-carousel img').length,
         }));
-        expect(layout).toEqual({ fits: true, images: true });
+        expect(layout).toEqual({ fits: true, images: true, imageCount: 22 });
+        await expect
+          .poll(() =>
+            images.evaluateAll(
+              (items) =>
+                items.filter((image) => (image as HTMLImageElement).naturalWidth > 0).length,
+            ),
+          )
+          .toBe(22);
+        expect(
+          await images.first().evaluate((image) => (image as HTMLImageElement).clientHeight),
+        ).toBeGreaterThan(40);
         await current.locator('.photo-button').first().click();
         await expect(page.getByRole('dialog', { name: '照片查看器' })).toBeVisible();
         await page.getByRole('button', { name: '关闭照片' }).click();
         if (kind === 'album' && spreads === 1)
           await page.screenshot({ path: `test-results/album-${viewport.width}.png` });
+        if (spreads === 1) {
+          const nextPhoto = current.getByRole('button', { name: '下一张照片' });
+          for (let imageIndex = 1; imageIndex < 22; imageIndex++) await nextPhoto.click();
+          await expect(current.locator('.album-carousel-controls')).toContainText('22 / 22');
+          await expect(current.locator('.album-carousel-controls button').last()).toBeDisabled();
+        }
       }
       if (await page.getByRole('button', { name: '下一页', exact: true }).isDisabled()) break;
       await page.getByRole('button', { name: '下一页', exact: true }).click();
@@ -139,6 +171,6 @@ for (const viewport of [
       );
     }
     await expect(page.locator('.reading-position')).toContainText('合上日记');
-    expect(spreads).toBe(9);
+    expect(spreads).toBe(1);
   });
 }

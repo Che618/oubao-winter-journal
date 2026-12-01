@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -39,6 +39,41 @@ export interface PageViewProps {
 
 function LazyImage({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
   return <img data-src={src} alt={alt} className={className} decoding="async" />;
+}
+
+function EmbeddedGame({ src, title }: { src: string; title: string }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const iframe = frame.current;
+    const page = iframe?.closest('.book-page');
+    if (!iframe || !page) return;
+    const syncFrame = () => {
+      const active = page.getAttribute('aria-hidden') === 'false';
+      if (active && iframe.dataset.loaded !== 'true') {
+        iframe.src = iframe.dataset.src!;
+        iframe.dataset.loaded = 'true';
+      } else if (!active && iframe.dataset.loaded === 'true') {
+        iframe.removeAttribute('src');
+        iframe.dataset.loaded = 'false';
+      }
+    };
+    const observer = new MutationObserver(syncFrame);
+    observer.observe(page, { attributes: true, attributeFilter: ['aria-hidden', 'class'] });
+    syncFrame();
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className="embedded-game">
+      <iframe
+        ref={frame}
+        data-src={src}
+        title={title}
+        loading="lazy"
+        allow="autoplay; fullscreen"
+        sandbox="allow-scripts allow-same-origin allow-downloads"
+      />
+    </div>
+  );
 }
 
 function ScrollHint() {
@@ -110,6 +145,140 @@ function Paragraphs({
           </figure>
         );
       })}
+    </div>
+  );
+}
+
+function DiaryArtwork({
+  artwork,
+  alt,
+  footprints,
+}: {
+  artwork: string;
+  alt: string;
+  footprints?: string[];
+}) {
+  const steps = footprints ?? [];
+  return (
+    <div className="diary-art-inner" role="img" aria-label={alt}>
+      <div className="diary-art-canvas">
+        <img className="diary-art-image" data-src={artwork} alt="" decoding="async" />
+        {footprints && (
+          <div className="diary-art-footprints" aria-hidden="true">
+            {steps.map((src, index) => (
+              <img
+                key={index}
+                data-src={src}
+                alt=""
+                style={
+                  {
+                    '--step': index,
+                    '--foot-left': `${(([232, 298, 381, 449, 540, 607, 687, 750, 836][index] - 115) / 1052) * 100}%`,
+                    '--foot-top': `${(((index % 2 ? 1589 : 1546) - 132) / 1560) * 100}%`,
+                    '--foot-rotate': `${index % 2 ? -65 : -115}deg`,
+                  } as CSSProperties
+                }
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AlbumCarousel({
+  spread,
+  openImage,
+}: {
+  spread: NonNullable<ChapterContent['album']>[number];
+  openImage: PageViewProps['openImage'];
+}) {
+  const track = useRef<HTMLDivElement>(null);
+  const currentRef = useRef(0);
+  const programmaticScroll = useRef(false);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [current, setCurrent] = useState(0);
+  const photos = spread.photos;
+  const go = (index: number) => {
+    const next = Math.max(0, Math.min(photos.length - 1, index));
+    currentRef.current = next;
+    setCurrent(next);
+    programmaticScroll.current = true;
+    clearTimeout(settleTimer.current);
+    track.current?.children[next]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    settleTimer.current = setTimeout(() => {
+      programmaticScroll.current = false;
+    }, 500);
+  };
+  return (
+    <div className="page-inner album-carousel-inner">
+      <div className="eyebrow">汉江影像 · 冬日相簿</div>
+      <h2>{spread.title}</h2>
+      <div
+        className="album-carousel"
+        ref={track}
+        data-no-flip
+        onScroll={(event) => {
+          if (programmaticScroll.current) return;
+          const element = event.currentTarget;
+          const center = element.getBoundingClientRect().left + element.clientWidth / 2;
+          const nearest = Array.from(element.children).reduce(
+            (best, child, index) => {
+              const distance = Math.abs(
+                child.getBoundingClientRect().left + child.clientWidth / 2 - center,
+              );
+              return distance < best.distance ? { index, distance } : best;
+            },
+            { index: 0, distance: Number.POSITIVE_INFINITY },
+          );
+          currentRef.current = nearest.index;
+          setCurrent(nearest.index);
+        }}
+        aria-label="左右滑动浏览汉江影像"
+        tabIndex={0}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.stopPropagation();
+            go(currentRef.current + (event.key === 'ArrowRight' ? 1 : -1));
+          }
+        }}
+      >
+        {photos.map((photo, index) => (
+          <figure key={photo.src}>
+            <button
+              className="photo-button"
+              aria-label={`放大照片：${photo.alt}`}
+              onClick={() => openImage(photo.src, photo.alt)}
+            >
+              <LazyImage src={photo.src} alt={photo.alt} />
+            </button>
+            <figcaption>{photo.caption}</figcaption>
+            <span className="album-photo-number">
+              {String(index + 1).padStart(2, '0')} / {String(photos.length).padStart(2, '0')}
+            </span>
+          </figure>
+        ))}
+      </div>
+      <div className="album-carousel-controls">
+        <button
+          aria-label="上一张照片"
+          onClick={() => go(currentRef.current - 1)}
+          disabled={current === 0}
+        >
+          <ArrowRight size={15} style={{ transform: 'rotate(180deg)' }} />
+        </button>
+        <span aria-live="polite">
+          左右滑动 · {current + 1} / {photos.length}
+        </span>
+        <button
+          aria-label="下一张照片"
+          onClick={() => go(currentRef.current + 1)}
+          disabled={current === photos.length - 1}
+        >
+          <ArrowRight size={15} />
+        </button>
+      </div>
     </div>
   );
 }
@@ -216,11 +385,31 @@ export function PageView(props: PageViewProps) {
       content = (
         <div className="page-inner cover-inner original-cover">
           <h1 className="sr-only">鸥宝越冬志</h1>
+          <div className="cover-writing" aria-hidden="true">
+            <img
+              className="cover-writing-base"
+              data-src={asset('chapter-01/cover-writing-base.webp')}
+              alt=""
+            />
+            <img
+              className="cover-writing-title"
+              data-src={asset('chapter-01/cover-writing-title.webp')}
+              alt=""
+            />
+            <img
+              className="cover-writing-subtitle"
+              data-src={asset('chapter-01/cover-writing-subtitle.webp')}
+              alt=""
+            />
+          </div>
           <button className="open-book" onClick={next} aria-label="翻开我们的故事">
             <span className="sr-only">翻开我们的故事</span>
           </button>
         </div>
       );
+      break;
+    case 'diaryArt':
+      content = <DiaryArtwork artwork={page.artwork} alt={page.alt} footprints={page.footprints} />;
       break;
     case 'contents':
       if (chapter.contentsDesign) {
@@ -462,6 +651,9 @@ export function PageView(props: PageViewProps) {
         </div>
       );
       break;
+    case 'game':
+      content = <EmbeddedGame src={page.src} title={page.title} />;
+      break;
     case 'aerial':
       content = (
         <div className="page-inner aerial-inner">
@@ -520,27 +712,7 @@ export function PageView(props: PageViewProps) {
       );
       break;
     case 'album':
-      content = (
-        <div className="page-inner album-inner">
-          <div className="eyebrow">汉江影像 · 冬日相簿</div>
-          <h2>{page.spread.title}</h2>
-          <div className="album-photos">
-            {page.spread.photos.map((photo) => (
-              <figure key={photo.src}>
-                <button
-                  className="photo-button"
-                  aria-label={`放大照片：${photo.alt}`}
-                  onClick={() => openImage(photo.src, photo.alt)}
-                >
-                  <LazyImage src={photo.src} alt={photo.alt} />
-                </button>
-                <figcaption>{photo.caption}</figcaption>
-              </figure>
-            ))}
-          </div>
-          <p className="album-note">轻触照片，收藏一江冬色</p>
-        </div>
-      );
+      content = <AlbumCarousel spread={page.spread} openImage={openImage} />;
       break;
     case 'letter':
       content = <CommentsInvitation {...props} />;
@@ -554,20 +726,25 @@ export function PageView(props: PageViewProps) {
       {content}
       {page.kind !== 'cover' &&
         page.kind !== 'backCover' &&
+        page.kind !== 'diaryArt' &&
+        page.kind !== 'game' &&
         (page.kind !== 'flow' || page.section === 'diary' || page.section === 'article') && (
           <ScrollHint />
         )}
-      {page.kind !== 'cover' && page.kind !== 'backCover' && (
-        <div className="page-footer">
-          <span>鸥宝越冬志 · {summary.title}</span>
-          <span>
-            {String(index).padStart(2, '0')}
-            <i />
-            {String(total - 1).padStart(2, '0')}
-          </span>
-        </div>
-      )}
-      {index < total - 1 && page.kind !== 'cover' && (
+      {page.kind !== 'cover' &&
+        page.kind !== 'backCover' &&
+        page.kind !== 'diaryArt' &&
+        page.kind !== 'game' && (
+          <div className="page-footer">
+            <span>鸥宝越冬志 · {summary.title}</span>
+            <span>
+              {String(index).padStart(2, '0')}
+              <i />
+              {String(total - 1).padStart(2, '0')}
+            </span>
+          </div>
+        )}
+      {index < total - 1 && page.kind !== 'cover' && page.kind !== 'game' && (
         <div className="page-corner" aria-hidden="true">
           <ChevronRight size={13} />
         </div>

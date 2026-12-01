@@ -49,7 +49,7 @@ for (const viewport of [
     ).toBe(false);
     // 验证浏览器实际解析出的CSS背景地址，不能只检查HTML或文件是否存在。
     const backgrounds = await page
-      .locator('.book-stage, .page-cover, .page-contents, .landscape-background')
+      .locator('.book-stage, .page-cover, .landscape-background')
       .evaluateAll(async (elements) => {
         return Promise.all(
           elements.map(async (element) => {
@@ -63,7 +63,7 @@ for (const viewport of [
           }),
         );
       });
-    expect(backgrounds).toHaveLength(4);
+    expect(backgrounds).toHaveLength(3);
     expect(
       backgrounds.every(
         (background) => background.loaded && !background.url.includes('/assets/assets/'),
@@ -71,21 +71,18 @@ for (const viewport of [
     ).toBe(true);
     await page.screenshot({ path: `test-results/production-cover-${viewport.width}.png` });
     await page.getByRole('button', { name: '翻开我们的故事' }).click();
-    await expect(page.locator('.reading-position')).toContainText('目录');
-    await page
-      .getByRole('navigation', { name: '本章阅读目录' })
-      .getByRole('button', { name: '鸥宝日记' })
-      .click();
-    await expect(page.locator('.book-page[aria-hidden="false"] .diary-wordmark')).toHaveText(
-      '鸥宝日记',
+    await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
+    const diary = page.locator('.book-page[aria-hidden="false"] .diary-art-inner');
+    await expect(diary.locator('.diary-art-footprints img')).toHaveCount(9);
+    await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-1.webp$/);
+    await page.screenshot({ path: `test-results/production-diary-${viewport.width}.png` });
+    await page.getByRole('button', { name: '下一页', exact: true }).click();
+    await expect(page.locator('.reading-position')).toContainText('影像日记');
+    await page.getByRole('button', { name: '下一页', exact: true }).click();
+    await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-image')).toHaveAttribute(
+      'src',
+      /diary-2.webp$/,
     );
-    const diary = page.locator('.book-page[aria-hidden="false"] .diary-flow');
-    await expect(diary.locator('[data-source-paragraph]')).toHaveCount(8);
-    const diaryStart = await diary.evaluate((element) => element.scrollTop);
-    await diary.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
-    expect(await diary.evaluate((element) => element.scrollTop)).toBeGreaterThan(diaryStart);
-    await expect(diary.locator('[data-source-paragraph]').last()).toBeVisible();
-    await diary.evaluate((element) => element.scrollTo({ top: 0 }));
     expect(
       await page.evaluate(
         () =>
@@ -119,12 +116,17 @@ for (const viewport of [
     await bird.press('ArrowDown');
     expect(await bird.getAttribute('style')).not.toBe(birdPosition);
     await expect(page.locator('.reading-position')).toContainText('来时的路');
+    await page.getByRole('button', { name: '下一页', exact: true }).click();
+    await expect(page.locator('.reading-position')).toContainText('汉中暖冬游戏');
+    const game = page.frameLocator('iframe[title="鸥宝的汉中暖冬手账互动游戏"]');
+    await expect(game.locator('#cover')).toHaveClass(/active/);
+    await expect(game.locator('.cover-image')).toBeVisible();
+    await expect(game.locator('#startBtn')).toHaveCount(1);
+    await page.screenshot({ path: `test-results/production-game-${viewport.width}.png` });
+    await page.getByRole('button', { name: '下一页', exact: true }).click();
+    await expect(page.locator('.reading-position')).toContainText('鸟瞰汉江');
     await page.getByRole('button', { name: '打开全书目录' }).click();
-    await page.locator('.section-tabs').getByRole('button', { name: '目录', exact: true }).click();
-    await page
-      .getByRole('navigation', { name: '本章阅读目录' })
-      .getByRole('button', { name: '江边剪报' })
-      .click();
+    await page.locator('.section-tabs').getByRole('button', { name: '江边剪报' }).click();
     const photo = page.locator('.book-page[aria-hidden="false"] img').first();
     if (await photo.count())
       await expect
@@ -153,10 +155,7 @@ test('正式构建中的第一集可解码播放，视频播放时暂停背景�
   await page.goto('./');
   await page.locator('.flip-engine[data-ready="true"]').waitFor();
   await page.getByRole('button', { name: '翻开我们的故事' }).click();
-  await page
-    .getByRole('navigation', { name: '本章阅读目录' })
-    .getByRole('button', { name: '影像日记' })
-    .click();
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
   const video = page.locator('.book-page[aria-hidden="false"] video');
   await expect(video).toHaveAttribute('src', /\/assets\/chapter-01\/vlog.mp4$/);
   await expect(video).toHaveAttribute('poster', /\/assets\/chapter-01\/vlog-poster.webp$/);

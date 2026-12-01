@@ -12,7 +12,27 @@ import type { MigrationMapConfig } from '../content/types';
 type Point = { x: number; y: number };
 const width = 2480,
   height = 3508;
-const initialGull = { x: 1040, y: 1080 };
+const initialGull = { x: 1205, y: 863 };
+let beepContext: AudioContext | null = null;
+function playStopBeep() {
+  const Context =
+    window.AudioContext ||
+    (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Context) return;
+  beepContext ??= new Context();
+  const context = beepContext;
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  oscillator.type = 'sine';
+  oscillator.frequency.setValueAtTime(880, context.currentTime);
+  gain.gain.setValueAtTime(0.0001, context.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.09, context.currentTime + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.12);
+  oscillator.connect(gain).connect(context.destination);
+  oscillator.start();
+  oscillator.stop(context.currentTime + 0.13);
+  if (context.state === 'suspended') void context.resume().catch(() => {});
+}
 const bounded = (point: Point): Point => ({
   x: Math.max(80, Math.min(width - 80, point.x)),
   y: Math.max(650, Math.min(height - 180, point.y)),
@@ -33,11 +53,14 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
   } | null>(null);
   const frame = useRef(0);
   const flight = useRef<Animation | null>(null);
+  const lastStop = useRef<string | null>(config.stops[0]?.id ?? null);
+  const pingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [points, setPoints] = useState<Record<string, Point>>({});
   const [gull, setGull] = useState<Point>(initialGull);
   const [active, setActive] = useState(config.stops[0].id);
   const [expanded, setExpanded] = useState(false);
   const [flying, setFlying] = useState(false);
+  const [pinged, setPinged] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -70,23 +93,63 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
       resize.disconnect();
       cancelAnimationFrame(frame.current);
       flight.current?.cancel();
+      clearTimeout(pingTimer.current);
     };
   }, []);
   const source = (url: string) =>
     loaded || expanded ? (revision ? `${url}?retry=${revision}` : url) : undefined;
   const stop = config.stops.find((item) => item.id === active)!;
+  function projectToRoute(point: Point): Point {
+    const route = config.routePoints ?? config.stops.map(({ x, y }) => ({ x, y }));
+    let best = route[0] ?? point;
+    let distance = Number.POSITIVE_INFINITY;
+    for (let index = 0; index < route.length - 1; index += 1) {
+      const start = route[index],
+        end = route[index + 1],
+        dx = end.x - start.x,
+        dy = end.y - start.y,
+        length = dx * dx + dy * dy;
+      const ratio = length
+        ? Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / length))
+        : 0;
+      const candidate = { x: start.x + ratio * dx, y: start.y + ratio * dy };
+      const currentDistance = Math.hypot(point.x - candidate.x, point.y - candidate.y);
+      if (currentDistance < distance) {
+        distance = currentDistance;
+        best = candidate;
+      }
+    }
+    return best;
+  }
+  function markRouteStop(point: Point) {
+    let nearest = config.stops[0];
+    let distance = Number.POSITIVE_INFINITY;
+    for (const item of config.stops) {
+      const nextDistance = Math.hypot(point.x - item.x, point.y - item.y);
+      if (nextDistance < distance) {
+        nearest = item;
+        distance = nextDistance;
+      }
+    }
+    if (distance > 145) {
+      lastStop.current = null;
+      return;
+    }
+    setActive(nearest.id);
+    if (lastStop.current !== nearest.id) {
+      lastStop.current = nearest.id;
+      setPinged(nearest.id);
+      clearTimeout(pingTimer.current);
+      pingTimer.current = setTimeout(() => setPinged(null), 700);
+      playStopBeep();
+    }
+  }
   function apply(id: string, point: Point) {
     const next = bounded(point);
     if (id === 'gull') {
-      setGull(next);
-      const nearest = config.stops.reduce((a, b) => {
-        const p = points[a.id] ?? a,
-          q = points[b.id] ?? b;
-        return Math.hypot(next.x - p.x, next.y - p.y) < Math.hypot(next.x - q.x, next.y - q.y)
-          ? a
-          : b;
-      });
-      setActive(nearest.id);
+      const routePoint = projectToRoute(next);
+      setGull(routePoint);
+      markRouteStop(routePoint);
     } else {
       setPoints((previous) => ({ ...previous, [id]: next }));
       setActive(id);
@@ -118,6 +181,8 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
       x: current.origin.x + (event.clientX - current.start.x) / current.scale.x,
       y: current.origin.y + (event.clientY - current.start.y) / current.scale.y,
     });
+    if (current.id === 'gull') current.next = projectToRoute(current.next);
+    if (current.id === 'gull') markRouteStop(current.next);
     if (frame.current) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
@@ -165,8 +230,13 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
     const rect = board.current!.getBoundingClientRect();
     const destination = config.stops.at(-1)!;
     const finish = () => {
-      setGull({ x: destination.x - 120, y: destination.y - 65 });
+      setGull({ x: destination.x, y: destination.y });
       setActive(destination.id);
+      lastStop.current = destination.id;
+      setPinged(destination.id);
+      clearTimeout(pingTimer.current);
+      pingTimer.current = setTimeout(() => setPinged(null), 700);
+      playStopBeep();
       setFlying(false);
       flight.current = null;
     };
@@ -177,7 +247,7 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
       finish();
       return;
     }
-    const route = [gull, ...config.stops.map((point) => ({ x: point.x - 120, y: point.y - 65 }))];
+    const route = [gull, ...(config.routePoints ?? config.stops)];
     const animation = target.animate(
       route.map((point) => ({
         transform: `translate(-50%, -50%) translate3d(${((point.x - gull.x) / width) * rect.width}px, ${((point.y - gull.y) / height) * rect.height}px, 0)`,
@@ -229,7 +299,7 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
         return (
           <button
             key={item.id}
-            className={`migration-point ${active === item.id ? 'is-active' : ''}`}
+            className={`migration-point ${active === item.id ? 'is-active' : ''} ${pinged === item.id ? 'is-ping' : ''}`}
             style={
               {
                 ...position(point),
@@ -320,6 +390,8 @@ export function MigrationMap({ config }: { config: MigrationMapConfig }) {
               setPoints({});
               setGull(initialGull);
               setActive(config.stops[0].id);
+              lastStop.current = config.stops[0].id;
+              setPinged(null);
             }}
           >
             <RotateCcw size={15} />

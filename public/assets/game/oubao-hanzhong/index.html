@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4ead6">
+  <meta name="description" content="鸥宝的汉中暖冬手账——3000公里的生态赴约。翻越秦岭、漫游天汉湿地、集齐生态印章，解锁六张限定壁纸。">
+  <meta property="og:title" content="飞了3000公里，这只挑剔的红嘴鸥为什么赖在汉中不走了？">
+  <meta property="og:description" content="翻越秦岭、汉江干饭、偶遇朱鹮，来天汉湿地解锁鸥宝的五星级暖冬手账！">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/cover.webp">
+  <title>鸥宝的汉中暖冬手账</title>
+  <link rel="icon" href="assets/oubao.webp" type="image/webp">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="assets/qrcode.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="svg-defs" aria-hidden="true">
+    <defs>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8M7 12h13"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8M17 12H4"/></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM17 8c1.3 1.1 2 2.4 2 4s-.7 2.9-2 4M19.5 5.5c2 1.8 3 3.9 3 6.5s-1 4.8-3 6.5"/></symbol>
+      <symbol id="i-muted" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9l5 6M22 9l-5 6"/></symbol>
+      <symbol id="i-feather" viewBox="0 0 24 24"><path d="M20.5 3.5C14 2.8 7.7 5.2 5 10.2c-1.8 3.3-.6 6.4 1.1 7.8 2.8 2.2 6.7.8 8.7-1.7 2.6-3.3 3.5-8.6 5.7-12.8zM3 21L16 8M8 15l-3-1M12 11l-1-4M12 11l4 .5"/></symbol>
+      <symbol id="i-paw" viewBox="0 0 24 24"><ellipse cx="12" cy="15.5" rx="5.2" ry="4.3"/><ellipse cx="5.2" cy="10" rx="2.2" ry="2.8" transform="rotate(-25 5.2 10)"/><ellipse cx="9.3" cy="5.8" rx="2.2" ry="2.8" transform="rotate(-8 9.3 5.8)"/><ellipse cx="14.7" cy="5.8" rx="2.2" ry="2.8" transform="rotate(8 14.7 5.8)"/><ellipse cx="18.8" cy="10" rx="2.2" ry="2.8" transform="rotate(25 18.8 10)"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="4"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 4h7c1.5 0 2 .8 2 2v15c0-1.5-1-2-2.5-2H3zM21 4h-7c-1.5 0-2 .8-2 2v15c0-1.5 1-2 2.5-2H21z"/></symbol>
+      <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M19 12a7 7 0 00-12-5L4 10M5 12a7 7 0 0012 5l3-3"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="rotate-tip" role="status">
+    <svg><use href="#i-refresh"></use></svg>
+    <strong>竖屏看鸥宝更圆润可爱哦</strong>
+    <span>请把手机转回来</span>
+  </div>
+
+  <div id="app" class="app">
+    <header id="globalBar" class="global-bar is-hidden">
+      <button id="backBtn" class="icon-btn" aria-label="返回上一页"><svg><use href="#i-arrow-left"></use></svg></button>
+      <div class="global-title"><span>鸥宝的暖冬手账</span><strong id="chapterTitle">启程</strong></div>
+      <button id="soundBtn" class="icon-btn" aria-label="关闭声音"><svg><use id="soundIcon" href="#i-sound"></use></svg></button>
+    </header>
+
+    <main id="stage" class="stage">
+      <section id="loading" class="screen loading-screen active" aria-label="正在加载">
+        <div class="loading-cloud cloud-a"></div><div class="loading-cloud cloud-b"></div>
+        <div class="loading-book">
+          <div class="tape tape-top"></div>
+          <span class="eyebrow">3000 KM · WINTER JOURNAL</span>
+          <div class="packing-scene" aria-hidden="true">
+            <img src="assets/oubao.webp" alt="" class="packing-bird">
+            <div class="suitcase"><i></i><b></b><span></span></div>
+            <div class="packing-scarf"></div>
+          </div>
+          <h1>正在打包越冬行李</h1>
+          <p id="loadingBubble" class="loading-bubble">厚毛衣塞不下啦，听说汉中用不上！</p>
+          <div class="route-progress"><span>西伯利亚</span><div class="route-line"><i id="loadingPlane"><svg><use href="#i-feather"></use></svg></i></div><span>汉中</span></div>
+          <div class="loading-track"><i id="loadingFill"></i></div>
+          <strong id="loadingPercent" class="loading-percent">0%</strong>
+          <small>建议开启声音，沉浸体验汉江江风</small>
+        </div>
+      </section>
+
+      <section id="cover" class="screen cover-screen" aria-label="封面">
+        <img src="assets/cover.webp" alt="鸥宝的汉中暖冬手账，3000公里的生态赴约" class="cover-image">
+        <h1 class="sr-only">鸥宝的汉中暖冬手账</h1>
+        <button id="startBtn" class="cover-hotspot" aria-label="开启寻冬之旅">开启寻冬之旅</button>
+        <button id="coverSoundBtn" class="cover-sound" aria-label="切换声音"><svg><use href="#i-sound"></use></svg><span>开启声音</span></button>
+      </section>
+
+      <section id="departure" class="screen departure-screen">
+        <div class="snow" id="snow" aria-hidden="true"></div>
+        <div class="departure-content">
+          <div class="chapter-kicker light"><span>第一幕</span>启程 · 告别冰原</div>
+          <div class="date-sticker">11月 · 西伯利亚贝加尔湖畔</div>
+          <div class="thermometer" aria-label="零下二十八摄氏度"><i></i><strong>-28℃</strong></div>
+          <div id="departureBirdWrap" class="departure-bird-wrap">
+            <img src="assets/oubao-scarf.webp" alt="戴着正确红围巾、准备出发的鸥宝" class="departure-bird">
+            <div class="ice-lake"></div>
+          </div>
+          <div id="departureSpeech" class="speech-bubble cold-bubble">阿嚏——！这哪是湖面，这是巨型溜冰场吧！再不走，本鸥就要变成“速冻白汤圆”了！</div>
+
+          <div id="familyChat" class="family-chat">
+            <div class="family-title"><span>家庭群 · 越冬叮嘱</span><i>3人在线</i></div>
+            <div class="family-row"><img src="assets/dad.webp" alt="鸥爸"><div><strong>鸥爸</strong><p>水温、食物、环境，都要按五星级标准验货。</p></div></div>
+            <div class="family-row"><img src="assets/mom.webp" alt="鸥妈"><div><strong>鸥妈</strong><p>围巾戴好！到了暖和地方，记得给我们报平安。</p></div></div>
+          </div>
+
+          <div id="departureIntroActions" class="bottom-actions">
+            <button id="showGuideBtn" class="primary-btn"><svg><use href="#i-book"></use></svg>翻开《鸟类越冬必住榜》</button>
+          </div>
+
+          <div id="departureGuide" class="departure-guide is-hidden">
+            <div class="guide-map">
+              <div class="tape tape-top"></div>
+              <span class="eyebrow">鸟类越冬必住榜 ·  NO.01</span>
+              <h2>汉中 <span>★★★★★</span></h2>
+              <p>查了年度榜单，3000公里外有个叫“汉中”的暖冬胜地。走，去验货！</p>
+              <div class="flight-route"><span>西伯利亚</span><i></i><b>3000 km</b><i></i><span>汉中</span></div>
+            </div>
+            <button id="takeoffBtn" class="takeoff-btn" aria-label="长按帮助鸥宝起飞">
+              <span class="hold-ring"><svg><use href="#i-feather"></use></svg></span>
+              <strong>长按羽翼 · 帮鸥宝起飞</strong><small>持续按住 1.5 秒</small>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="game1" class="screen game-screen flight-screen">
+        <canvas id="flightCanvas" class="game-canvas" aria-label="寻暖穿云飞行游戏"></canvas>
+        <div id="flightHud" class="game-hud is-hidden">
+          <div class="hud-top"><span id="flightLocation">西伯利亚 · 起飞</span><strong id="flightScore">☀ 0</strong></div>
+          <div class="hud-track"><i id="flightProgress"></i></div>
+          <div id="flightFeedback" class="game-feedback">左右滑动，寻找金色暖流</div>
+        </div>
+        <div id="flightIntro" class="game-intro">
+          <div class="intro-card sticky-note">
+            <span class="chapter-kicker"><span>小游戏 ①</span>25秒轻跑酷</span>
+            <h2>鸥宝历险记<br><em>寻暖穿云</em></h2>
+            <div class="game-demo flight-demo" aria-hidden="true"><img class="demo-weather-sun" src="assets/flight/sun.webp" alt=""><img class="demo-oubao" src="assets/oubao.webp" alt=""><img class="demo-weather-rain" src="assets/flight/rain.webp" alt=""></div>
+            <p>前方冷空气预警！左右滑动屏幕，躲避下雨寒流和风雪寒流、接住太阳暖流，飞越秦岭！</p>
+            <div class="legend"><span><i class="warm-dot"></i>太阳暖流：+1 加速</span><span><i class="cold-dot"></i>风雨雪云：减速</span></div>
+            <button id="startFlightBtn" class="primary-btn">全速出发<svg><use href="#i-arrow-right"></use></svg></button>
+            <small>电脑端可使用左右方向键</small>
+          </div>
+        </div>
+      </section>
+
+      <section id="map" class="screen map-screen">
+        <div class="map-background"><img src="assets/mountain.webp" alt="汉中秦岭与汉江山水"></div>
+        <div class="map-scroll">
+          <div class="map-heading">
+            <span class="chapter-kicker"><span>第三幕</span>自由探索</span>
+            <h2>天汉湿地漫游</h2>
+            <p>点击发光地标陪鸥宝打卡，集齐 3 枚印章解锁限定壁纸</p>
+          </div>
+          <div id="stampTray" class="stamp-tray" aria-label="生态印章收集进度"></div>
+          <div class="map-guide">
+            <img src="assets/oubao.webp" alt="鸥宝向导">
+            <p id="mapBubble">快看这汉江水，清得像自带美颜滤镜！</p>
+          </div>
+          <div class="landmarks">
+            <button class="landmark" data-destination="game2">
+              <span class="landmark-photo"><img src="assets/fish.webp" alt="鸥宝在汉江捕鱼"><i class="pulse-dot"></i></span>
+              <span class="landmark-copy"><small>清波觅食区 · 小游戏②</small><strong>汉江干饭王</strong><em>点中小鱼小虾，避开高盐零食与垃圾</em><b data-status="food">未探索</b></span>
+              <svg><use href="#i-arrow-right"></use></svg>
+            </button>
+            <button class="landmark" data-destination="quiz">
+              <span class="landmark-photo"><img src="assets/ibis-branch.webp" alt="鸥宝与朱鹮在芦苇荡"><i class="pulse-dot"></i></span>
+              <span class="landmark-copy"><small>芦苇生态秘境 · 小游戏③</small><strong>生态大侦探</strong><em>寻找闪光爪印，破解三个生态秘密</em><b data-status="guard">未探索</b></span>
+              <svg><use href="#i-arrow-right"></use></svg>
+            </button>
+            <button class="landmark" data-destination="sunset">
+              <span class="landmark-photo"><img src="assets/sunset-bridge.webp" alt="鸥宝在汉中江边看落日"><i class="pulse-dot"></i></span>
+              <span class="landmark-copy"><small>落日观鸥栈道 · 治愈彩蛋</small><strong>橘子海落日</strong><em>点击聆听汉江傍晚的流水与晚风</em><b>白噪音</b></span>
+              <svg><use href="#i-arrow-right"></use></svg>
+            </button>
+          </div>
+          <button id="reportEntry" class="report-entry"><svg><use href="#i-book"></use></svg><span><strong>汉中生态五星报告</strong><small id="reportEntryHint">还差 2 枚印章，继续探索吧</small></span><svg><use href="#i-lock"></use></svg></button>
+          <button id="resetBtn" class="text-btn"><svg><use href="#i-refresh"></use></svg>从第一页重新体验</button>
+        </div>
+      </section>
+
+      <section id="game2" class="screen game-screen feeding-screen">
+        <canvas id="feedingCanvas" class="game-canvas" aria-label="汉江健康投喂游戏"></canvas>
+        <div id="feedingHud" class="game-hud is-hidden">
+          <div class="hud-top"><span>干饭得分 <b id="feedingValue">0</b></span><strong id="feedingTime">30s</strong></div>
+          <div class="hud-track feeding-track"><i id="feedingProgress"></i></div>
+          <div id="feedingFeedback" class="game-feedback">点中小鱼、小虾、面包屑 +1，点到垃圾 −1</div>
+        </div>
+        <div id="feedingIntro" class="game-intro">
+          <div class="intro-card sticky-note">
+            <span class="chapter-kicker"><span>小游戏 ②</span>30秒点击挑战</span>
+            <h2>汉江干饭王<br><em>健康投喂大作战</em></h2>
+            <div class="feeding-preview"><img src="assets/feeding/fish.webp" alt="汉江里的小鱼插画"></div>
+            <p>汉江开饭啦！小鱼、小虾、面包屑会从水面抛起来，看准了直接点；辣条、薯片、塑料袋和石头千万别碰。</p>
+            <div class="legend"><span><i class="good-dot"></i>小鱼 · 小虾 · 面包屑 +1</span><span><i class="bad-dot"></i>辣条 · 薯片 · 塑料袋 · 石头 −1</span></div>
+            <button id="startFeedingBtn" class="primary-btn">开炫！<svg><use href="#i-arrow-right"></use></svg></button>
+            <small>点中才计分，漏接不扣分</small>
+          </div>
+        </div>
+      </section>
+
+      <section id="quiz" class="screen paper-screen screen-scroll">
+        <div class="paper-content">
+          <span class="chapter-kicker"><span>小游戏 ③</span>实景寻宝问答</span>
+          <h2 class="page-title">生态大侦探</h2>
+          <p class="page-lead">点击实景图里闪光的小爪印，揭开汉中生态满分的真相。答错可以重选，不会卡关。</p>
+          <div class="quiz-progress"><span>生态秘密已解锁</span><strong id="quizProgress">0 / 3</strong><div><i id="quizProgressFill"></i></div></div>
+          <div id="quizPhotos" class="quiz-photos"></div>
+          <div class="detective-note"><img src="assets/oubao.webp" alt=""><p>本测评官发现，汉中生态这么顶，背后藏着三个大秘密，快找找线索！</p></div>
+        </div>
+      </section>
+
+      <section id="sunset" class="screen sunset-screen">
+        <img src="assets/sunset-bridge.webp" alt="鸥宝戴着墨镜在汉江边看橘子海落日" class="sunset-image">
+        <div class="sunset-shade"></div>
+        <div class="sunset-content">
+          <span class="chapter-kicker light"><span>彩蛋地标</span>落日观鸥栈道</span>
+          <h2>把汉江傍晚<br>装进口袋</h2>
+          <p>吹着暖江风看橘子海落日……<br>打工人羡慕了吗？明年我还来！</p>
+          <button id="listenBtn" class="listen-btn" aria-pressed="false"><span class="sound-waves"><i></i><i></i><i></i><i></i></span><strong>点击聆听 · 汉江傍晚</strong><small>点击播放 · 再点暂停</small></button>
+          <div class="sunset-caption">汉中 · 天汉湿地 <span>暖冬寻光</span></div>
+        </div>
+      </section>
+
+      <section id="report" class="screen paper-screen report-screen">
+        <div class="paper-content report-content">
+          <span class="chapter-kicker"><span>第四幕</span>手账影集</span>
+          <h2 class="page-title">汉中生态五星报告</h2>
+          <p class="page-lead">挑剔的五星级越冬测评官，给出了最终答案。</p>
+          <div id="reportCard" class="report-card"></div>
+          <div class="report-controls">
+            <button id="reportPrev" class="round-btn" aria-label="上一页"><svg><use href="#i-arrow-left"></use></svg></button>
+            <div id="reportDots" class="report-dots"></div>
+            <button id="reportNext" class="round-btn" aria-label="下一页"><svg><use href="#i-arrow-right"></use></svg></button>
+          </div>
+          <p class="swipe-tip">左右滑动翻阅手账</p>
+          <div id="reportSummary" class="report-summary is-hidden">
+            <img src="assets/oubao.webp" alt="鸥宝">
+            <p>测评完毕！这里不是临时歇脚点，是我想每年都续签的“第二故乡”。送你一份独家答谢礼，拿好不谢！</p>
+          </div>
+          <button id="giftBtn" class="primary-btn gift-btn is-hidden"><svg><use href="#i-feather"></use></svg>拆开鸥宝的壁纸大礼包</button>
+        </div>
+      </section>
+
+      <section id="gallery" class="screen paper-screen screen-scroll gallery-screen">
+        <div class="paper-content gallery-content">
+          <span class="chapter-kicker"><span>第五幕</span>通关奖励</span>
+          <h2 class="page-title">鸥宝的汉中越冬大合影</h2>
+          <p class="page-lead">恭喜通关！集齐生态印章，解锁全部 6 张限定高清壁纸。</p>
+          <div class="gallery-stamps" id="galleryStamps"></div>
+          <div id="wallpaperGrid" class="wallpaper-grid"></div>
+          <div class="gallery-actions">
+            <p class="secondary-btn" role="status"><svg><use href="#i-download"></use></svg>点击每张壁纸旁的按钮分别保存</p>
+            <button id="posterBtn" class="secondary-btn"><svg><use href="#i-camera"></use></svg>生成我的护鸥明信片</button>
+            <button id="revisitBtn" class="text-btn"><svg><use href="#i-map"></use></svg>再逛一次湿地</button>
+          </div>
+          <p class="save-tip">单张壁纸可点击图片预览，长按图片或点击下载按钮保存</p>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="modalRoot" class="modal-root" aria-live="polite"></div>
+  </div>
+</body>
+</html>

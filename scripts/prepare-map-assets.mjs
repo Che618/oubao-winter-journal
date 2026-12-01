@@ -7,6 +7,21 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const source = path.join(root, '红嘴鸥第一章/第一章 迁徙地图平面素材打包');
 const output = path.join(root, 'public/assets/chapter-01/migration');
 await mkdir(output, { recursive: true });
+// 从实际红色线路的透明图层逐行采样，避免拖动路径和手绘曲线发生偏移。
+const routeImage = await sharp(path.join(source, '线路.png')).resize({width:384}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+const routePoints = [{x:1205,y:863}];
+for(let y=0;y<routeImage.info.height;y+=15){
+  const xs=[];
+  for(let x=0;x<routeImage.info.width;x++){
+    const index=(y*routeImage.info.width+x)*4;
+    if(routeImage.data[index+3]>180&&routeImage.data[index]>150&&routeImage.data[index]>routeImage.data[index+1]*1.5) xs.push(x);
+  }
+  if(!xs.length) continue;
+  const point={x:Math.round(2480*.3778+xs[Math.floor(xs.length/2)]/routeImage.info.width*2480*.2142),y:Math.round(3508*.2628+y/routeImage.info.width*2480*.2142)};
+  if(point.y<2838) routePoints.push(point);
+}
+routePoints.push({x:1016,y:2838});
+await writeFile(path.join(root,'src/content/chapters/chapter-01-route.json'),JSON.stringify(routePoints,null,2)+'\n');
 const jobs = [
   ['红嘴鸥手绘迁徙地图制作底板.psd.png', 'map.webp', 1240],
   ['线路.png', 'route.webp', 384],

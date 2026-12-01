@@ -12,6 +12,7 @@
     "assets": "node scripts/prepare-assets.mjs",
     "assets:map": "node scripts/prepare-map-assets.mjs",
     "assets:screen": "node scripts/prepare-screen-assets.mjs",
+    "assets:diary": "node scripts/prepare-diary-art.mjs",
     "vendor": "node scripts/prepare-page-flip.mjs",
     "test": "playwright test",
     "test:pages": "playwright test --config playwright.pages.config.ts",
