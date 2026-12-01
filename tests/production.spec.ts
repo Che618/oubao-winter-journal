@@ -145,7 +145,13 @@ for (const viewport of [
       y: 0,
       ...viewport,
     });
-    expect(await game.locator('.app').boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
+    const gameWidth = Math.min(viewport.width, 560);
+    expect(await game.locator('.app').boundingBox()).toEqual({
+      x: (viewport.width - gameWidth) / 2,
+      y: 0,
+      width: gameWidth,
+      height: viewport.height,
+    });
     await page.screenshot({ path: `test-results/production-game-${viewport.width}.png` });
     await game
       .locator('body')

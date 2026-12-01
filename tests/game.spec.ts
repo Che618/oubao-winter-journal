@@ -51,7 +51,13 @@ for (const viewport of [
       y: 0,
       ...viewport,
     });
-    expect(await game.locator('.app').boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
+    const panelWidth = Math.min(viewport.width, 560);
+    expect(await game.locator('.app').boundingBox()).toEqual({
+      x: (viewport.width - panelWidth) / 2,
+      y: 0,
+      width: panelWidth,
+      height: viewport.height,
+    });
     await expect(game.locator('.cover-image')).toBeVisible();
     await page.screenshot({ path: `test-results/game-full-cover-${viewport.width}.png` });
     await expect

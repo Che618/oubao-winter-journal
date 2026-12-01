@@ -721,6 +721,32 @@
     return { ctx, width, height };
   }
 
+  function observeCanvasSize(canvas, resize) {
+    let frame = 0;
+    let previous = canvas.getBoundingClientRect();
+    let previousDpr = window.devicePixelRatio;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const next = canvas.getBoundingClientRect();
+        if (Math.abs(next.width - previous.width) < 0.5 && Math.abs(next.height - previous.height) < 0.5 && previousDpr === window.devicePixelRatio) return;
+        previous = next;
+        previousDpr = window.devicePixelRatio;
+        resize();
+      });
+    };
+    const observer = window.ResizeObserver ? new ResizeObserver(measure) : null;
+    observer?.observe(canvas);
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+    };
+  }
+
   function drawBird(ctx, x, y, width, rotation = 0, flash = false) {
     if (!birdImage.complete || !birdImage.naturalWidth) return;
     const height = width * birdImage.naturalHeight / birdImage.naturalWidth;
@@ -910,9 +936,15 @@
     let lastLocation = "";
 
     const resize = () => {
+      const previousWidth = width;
+      const previousHeight = height;
       ({ ctx, width, height } = prepareCanvas(canvas));
       player.y = height - 105;
-      player.x = Math.min(width - 45, Math.max(45, player.x));
+      player.x = Math.min(width - 45, Math.max(45, player.x * width / previousWidth));
+      for (const item of [...items, ...floaters]) {
+        item.x *= width / previousWidth;
+        item.y *= height / previousHeight;
+      }
     };
     const pointerMove = (event) => {
       if (!dragging) return;
@@ -920,12 +952,15 @@
       player.x = Math.min(width - 40, Math.max(40, event.clientX - rect.left));
     };
     const pointerDown = (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      event.preventDefault();
       dragging = true;
       canvas.setPointerCapture(event.pointerId);
       pointerMove(event);
     };
-    const pointerUp = () => { dragging = false; };
+    const pointerUp = (event) => { if (event.isPrimary) dragging = false; };
     const keyDown = (event) => {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") event.preventDefault();
       if (event.key === "ArrowLeft") keys.left = true;
       if (event.key === "ArrowRight") keys.right = true;
     };
@@ -933,7 +968,9 @@
       if (event.key === "ArrowLeft") keys.left = false;
       if (event.key === "ArrowRight") keys.right = false;
     };
-    window.addEventListener("resize", resize);
+    const resetInput = () => { keys.left = false; keys.right = false; dragging = false; };
+    const stopObserving = observeCanvasSize(canvas, resize);
+    window.addEventListener("blur", resetInput);
     window.addEventListener("keydown", keyDown);
     window.addEventListener("keyup", keyUp);
     canvas.addEventListener("pointerdown", pointerDown);
@@ -944,7 +981,8 @@
     const cleanup = () => {
       running = false;
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", resize);
+      stopObserving();
+      window.removeEventListener("blur", resetInput);
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);
       canvas.removeEventListener("pointerdown", pointerDown);
@@ -1217,14 +1255,20 @@
     const duration = 30000;
 
     const resize = () => {
+      const previousWidth = width;
+      const previousHeight = height;
       ({ ctx, width, height } = prepareCanvas(canvas));
+      for (const item of [...items, ...floaters, ...ripples]) {
+        item.x *= width / previousWidth;
+        item.y *= height / previousHeight;
+      }
     };
-    window.addEventListener("resize", resize);
+    const stopObserving = observeCanvasSize(canvas, resize);
 
     const cleanup = () => {
       running = false;
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", resize);
+      stopObserving();
       canvas.removeEventListener("pointerdown", tap);
     };
     setCleanup(cleanup);
