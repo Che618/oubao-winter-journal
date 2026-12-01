@@ -4,7 +4,7 @@
 
 ## 本地运行
 
-首页直接在HTML中显示约276 KB的原设计封面场景，不等待JavaScript、字体和整章排版。交互版本准备好后一次替换，避免背景、封面逐层出现。手机显示图片在 `public/assets/screen`，原尺寸无损图保留作校对；更新设计后执行 `npm run assets:screen`。书页背景、视频封面和正文照片只在读到当前页或相邻页时加载。
+首页直接在HTML中显示轻量无字封面场景，保留原设计的一家三口插画，不等待JavaScript、字体和整章排版。交互版本准备好后一次替换，停顿约半秒，再让「鸥宝越冬志」五个原字从左到右依次弹出，最后淡入副标题和阅读提示；返回封面会重播。手机显示图片在 `public/assets/screen`，原尺寸无损图保留作校对；更新封面设计后依次执行 `npm run assets:diary` 和 `npm run assets:screen`。书页背景、视频封面和正文照片只在读到当前页或相邻页时加载。
 
 需要 Node.js 22.12 或更新版本。项目使用 React、TypeScript、Vite，以及提供纸张卷曲效果的 StPageFlip。
 

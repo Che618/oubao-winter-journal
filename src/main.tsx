@@ -23,9 +23,13 @@ if (startup) {
     if (!document.querySelector('.flip-engine[data-ready="true"]')) return;
     observer.disconnect();
     Promise.all(
-      ['notebook-scene', 'notebook-title', 'scene-edge'].map((name) => {
+      [
+        'screen/notebook-scene.webp',
+        'chapter-01/cover-unlettered.webp',
+        'screen/scene-edge.webp',
+      ].map((source) => {
         const image = new Image();
-        image.src = new URL(`assets/screen/${name}.webp`, document.baseURI).href;
+        image.src = new URL(`assets/${source}`, document.baseURI).href;
         return image.decode().catch(() => {});
       }),
     ).then(() => requestAnimationFrame(() => startup.remove()));

@@ -311,10 +311,13 @@
 
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='on'] .cover-writing[data-artwork-ready='true'] .cover-title-glyph {
-    animation: cover-glyph-pop 0.65s calc(var(--glyph) * 0.28s + 0.25s) ease-out both;
+    animation: cover-glyph-pop 0.6s calc(var(--glyph) * 0.32s + 0.55s) ease-out both;
   }
   [data-motion='on'] .cover-writing[data-artwork-ready='true'] .cover-writing-subtitle {
-    animation: writing-fade 1.3s ease-out 1.7s both;
+    animation: writing-fade 0.75s ease-out 2.5s both;
+  }
+  [data-motion='on'] .cover-writing[data-artwork-ready='true'] .cover-writing-invitation {
+    animation: writing-fade 0.75s ease-out 2.8s both;
   }
 }
 .cover-writing {
@@ -341,11 +344,13 @@
   opacity: 0;
   object-fit: contain;
 }
-.cover-writing-subtitle {
+.cover-writing-subtitle,
+.cover-writing-invitation {
   opacity: 0;
 }
 .cover-writing[data-artwork-ready='true'] .cover-title-glyph,
-.cover-writing[data-artwork-ready='true'] .cover-writing-subtitle {
+.cover-writing[data-artwork-ready='true'] .cover-writing-subtitle,
+.cover-writing[data-artwork-ready='true'] .cover-writing-invitation {
   opacity: 1;
 }
 .cover-writing-subtitle {
@@ -353,6 +358,12 @@
   left: calc(350 / 1240 * 100%);
   top: calc(1598 / 1835 * 100%);
   width: calc(590 / 1240 * 100%);
+}
+.cover-writing-invitation {
+  position: absolute;
+  left: calc(400 / 1240 * 100%);
+  top: calc(1670 / 1835 * 100%);
+  width: calc(500 / 1240 * 100%);
 }
 @keyframes writing-fade {
   from {

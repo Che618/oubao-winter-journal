@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
 
 test('正式构建进入地图自动启航，键盘选站可原地暂停，继续和离页停止正常', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -111,7 +112,7 @@ test('正式构建在仓库子路径中展示原设计壁纸页，嵌入游戏�
   expect(failures).toEqual([]);
 });
 
-test('原设计首页无需执行JavaScript就能直接显示', async ({ browser, baseURL }) => {
+test('无字首页无需执行JavaScript就能直接显示，书名不会提前露出', async ({ browser, baseURL }) => {
   const context = await browser.newContext({
     javaScriptEnabled: false,
     viewport: { width: 390, height: 844 },
@@ -121,10 +122,22 @@ test('原设计首页无需执行JavaScript就能直接显示', async ({ browser
   expect(response?.ok()).toBe(true);
   await expect(page.locator('#startup-cover img')).toBeVisible();
   const coverResponse = await context.request.get(
-    new URL('assets/screen/homepage.webp', baseURL!).href,
+    new URL('assets/screen/homepage-unlettered.webp', baseURL!).href,
   );
   expect(coverResponse.ok()).toBe(true);
   expect((await coverResponse.body()).byteLength).toBeLessThan(300000);
+  const { data } = await sharp(await page.screenshot())
+    .extract({ left: 92, top: 539, width: 225, height: 104 })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  let ink = 0;
+  for (let i = 0; i < data.length; i += 3) {
+    const blue = data[i + 2] - data[i] > 30 && data[i + 1] - data[i] > 15;
+    const pink = data[i] - data[i + 1] > 30 && data[i] - data[i + 2] > 20;
+    if (blue || pink) ink++;
+  }
+  expect(ink).toBeLessThan(5);
   await page.screenshot({ path: 'test-results/static-homepage.png' });
   await context.close();
 });

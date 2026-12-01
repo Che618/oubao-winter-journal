@@ -1,7 +1,11 @@
 import { useEffect, useState, type RefObject } from 'react';
 
 /** Start artwork animations only after the visible page and its images are ready. */
-export function useArtworkPlayback(host: RefObject<HTMLElement | null>, sources: string[]) {
+export function useArtworkPlayback(
+  host: RefObject<HTMLElement | null>,
+  sources: string[],
+  { waitForStartup = false }: { waitForStartup?: boolean } = {},
+) {
   const [ready, setReady] = useState(false);
   const sourceKey = [...new Set(sources)].join('\n');
   useEffect(() => {
@@ -14,7 +18,8 @@ export function useArtworkPlayback(host: RefObject<HTMLElement | null>, sources:
     const sync = () => {
       const visible =
         page.getAttribute('aria-hidden') === 'false' &&
-        page.getAttribute('data-motion-ready') === 'true';
+        page.getAttribute('data-motion-ready') === 'true' &&
+        (!waitForStartup || !document.getElementById('startup-cover'));
       if (!visible) {
         active = false;
         generation++;
@@ -47,6 +52,8 @@ export function useArtworkPlayback(host: RefObject<HTMLElement | null>, sources:
       attributes: true,
       attributeFilter: ['aria-hidden', 'data-motion-ready'],
     });
+    // The cover must not spend its intro animation behind the static loading image.
+    if (waitForStartup) observer.observe(document.body, { childList: true });
     sync();
     return () => {
       cancelled = true;
@@ -54,6 +61,6 @@ export function useArtworkPlayback(host: RefObject<HTMLElement | null>, sources:
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [host, sourceKey]);
+  }, [host, sourceKey, waitForStartup]);
   return ready;
 }

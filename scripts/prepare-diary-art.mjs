@@ -2,6 +2,12 @@ import sharp from 'sharp';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  createUnletteredCover,
+  titleRect,
+  subtitleRect,
+  invitationRect,
+} from './cover-artwork.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const originals = path.join(root, '红嘴鸥第一章');
@@ -22,25 +28,14 @@ await sharp(footprint)
   .toFile(path.join(output, 'diary-footprint.webp'));
 
 const cover = path.join(root, 'public/assets/notebook-title.webp');
-const blank = path.join(root, 'public/assets/notebook-blank.webp');
-const titleRect = { left: 270, top: 1400, width: 760, height: 190 };
-const subtitleRect = { left: 350, top: 1598, width: 590, height: 65 };
-await sharp(cover)
-  .composite(
-    await Promise.all(
-      [titleRect, subtitleRect].map(async (rect) => ({
-        input: await sharp(blank).extract(rect).png().toBuffer(),
-        left: rect.left,
-        top: rect.top,
-      })),
-    ),
-  )
+await sharp(await createUnletteredCover(root))
   .resize({ width: 900 })
-  .webp({ quality: 90 })
-  .toFile(path.join(output, 'cover-writing-base.webp'));
+  .webp({ quality: 90, effort: 6 })
+  .toFile(path.join(output, 'cover-unlettered.webp'));
 for (const [rect, name] of [
   [titleRect, 'cover-writing-title.webp'],
   [subtitleRect, 'cover-writing-subtitle.webp'],
+  [invitationRect, 'cover-writing-invitation.webp'],
 ])
   await sharp(cover).extract(rect).webp({ quality: 93 }).toFile(path.join(output, name));
 

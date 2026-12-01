@@ -41,6 +41,10 @@ test('第一章28张素材全部有网页用途，18张照片完整编入相簿'
       expect(rendered, `未展示：${entry.source}`).toContain(
         'assets/chapter-01/diary-footprint.webp',
       );
+    } else if (entry.asset === 'notebook-title.webp') {
+      expect(rendered, `未展示：${entry.source}`).toContain(
+        'assets/chapter-01/cover-unlettered.webp',
+      );
     } else {
       expect(rendered, `未展示：${entry.source}`).toContain(
         `assets/${entry.asset.startsWith('notebook-') ? 'screen/' : ''}${entry.asset}`,
@@ -115,7 +119,10 @@ for (const viewport of [
         }),
       );
     });
-    await expect(page.locator('.page-cover')).toHaveCSS('background-image', /notebook-title.webp/);
+    await expect(page.locator('.page-cover')).toHaveCSS(
+      'background-image',
+      /cover-unlettered.webp/,
+    );
     await page.getByRole('button', { name: '翻开我们的故事' }).click();
     await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
     await expect(page.locator('.page-contents')).toHaveCount(0);

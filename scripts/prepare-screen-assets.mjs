@@ -1,7 +1,8 @@
 import sharp from 'sharp';
-import { mkdir, readdir } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { coverPaper, createUnletteredCover } from './cover-artwork.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const target = path.join(root, 'public/assets/screen');
@@ -20,12 +21,17 @@ for (const name of [
     .webp({ quality: 90, effort: 6 })
     .toFile(path.join(target, `${name}.webp`));
 }
-const source = path.join(root, '红嘴鸥第一章/第一章 平面素材打包/日记本设计素材');
-const cover = (await readdir(source)).find((name) => name.startsWith('2 '));
-await sharp(path.join(source, cover))
+// The static first paint and animated cover share the same genuinely unlettered paper.
+const homepage = await sharp(path.join(root, 'public/assets/notebook-scene.webp'))
+  .composite([
+    { input: await createUnletteredCover(root), left: coverPaper.left, top: coverPaper.top },
+  ])
+  .png()
+  .toBuffer();
+await sharp(homepage)
   .resize({ width: 900 })
   .webp({ quality: 90, effort: 6 })
-  .toFile(path.join(target, 'homepage.webp'));
+  .toFile(path.join(target, 'homepage-unlettered.webp'));
 await sharp(path.join(root, 'public/assets/chapter-01/migration/paper.webp'))
   .resize({ width: 900 })
   .webp({ quality: 90, effort: 6 })
