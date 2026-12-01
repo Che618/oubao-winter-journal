@@ -22,13 +22,8 @@ const chapter: ChapterContent = {
   bookContents,
   diaryPages: [
     {
-      src: asset('chapter-01/diary-base.webp'),
+      src: asset('chapter-01/diary-paper.webp'),
       alt: '鸥宝日记第一页：来自西伯利亚的小红嘴鸥鸥宝第一次远行',
-      footprints: Array(10).fill(asset('chapter-01/diary-footprint.webp')),
-    },
-    {
-      src: asset('chapter-01/diary-base.webp'),
-      alt: '鸥宝日记第二页：鸥宝带着期待踏上奇妙的远行',
       footprints: Array(10).fill(asset('chapter-01/diary-footprint.webp')),
     },
   ],

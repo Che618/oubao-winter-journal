@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { createPortal } from 'react-dom';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -302,11 +301,7 @@ function DiaryArtwork({
 }) {
   const steps = footprints ?? [];
   const host = useRef<HTMLDivElement>(null);
-  const [scene, setScene] = useState<Element | null>(null);
   const ready = useArtworkPlayback(host, [artwork, ...steps]);
-  useEffect(() => {
-    setScene(host.current?.closest('.book-stage') ?? null);
-  }, []);
   return (
     <div
       ref={host}
@@ -315,10 +310,9 @@ function DiaryArtwork({
       role="img"
       aria-label={alt}
     >
-      <img className="diary-art-image" data-src={artwork} alt="" decoding="async" />
-      {scene &&
-        steps.length > 0 &&
-        createPortal(
+      <div className="diary-art-sheet">
+        <img className="diary-art-image" data-src={artwork} alt="" decoding="async" />
+        {steps.length > 0 && (
           <div
             className="diary-footprints-overlay"
             data-diary-id={pageId}
@@ -337,8 +331,8 @@ function DiaryArtwork({
                     style={
                       {
                         '--step': index,
-                        '--foot-left': `${[14.4, 20.7, 28.3, 35.2, 43.2, 49.9, 57, 63.6, 70.9, 78.4][index]}%`,
-                        '--foot-top': `${index % 2 ? 91.5 : 88.9}%`,
+                        '--foot-left': `${(([14.4, 20.7, 28.3, 35.2, 43.2, 49.9, 57, 63.6, 70.9, 78.4][index] * 6.81 - 5) / 671) * 100}%`,
+                        '--foot-top': `${(((index % 2 ? 0.915 : 0.889) * 1038 - 5) / 1008) * 100}%`,
                         '--foot-rotate': `${index % 2 ? 110 : 70}deg`,
                         '--foot-opacity': Math.max(0.48, 0.9 - index * 0.045),
                       } as CSSProperties
@@ -347,9 +341,9 @@ function DiaryArtwork({
                 ))}
               </div>
             </div>
-          </div>,
-          scene,
+          </div>
         )}
+      </div>
     </div>
   );
 }

@@ -12,6 +12,11 @@ const footprint = path.join(originals, '第一章 平面素材打包/日记本�
 await sharp(diaryBase)
   .webp({ lossless: true, effort: 6 })
   .toFile(path.join(output, 'diary-base.webp'));
+// Only the flat paper belongs inside the shared flip-book page; the surrounding scene stays fixed.
+await sharp(diaryBase)
+  .extract({ left: 74, top: 90, width: 671, height: 1008 })
+  .webp({ lossless: true, effort: 6 })
+  .toFile(path.join(output, 'diary-paper.webp'));
 await sharp(footprint)
   .webp({ lossless: true, effort: 6 })
   .toFile(path.join(output, 'diary-footprint.webp'));

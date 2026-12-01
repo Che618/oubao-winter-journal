@@ -70,6 +70,7 @@ for (const viewport of [
       ),
     ).toBe(true);
     await page.screenshot({ path: `test-results/production-cover-${viewport.width}.png` });
+    const coverFrame = await page.locator('.book-size').boundingBox();
     await page.getByRole('button', { name: '翻开我们的故事' }).click();
     await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
     const diary = page.locator('.book-page[aria-hidden="false"] .diary-art-inner');
@@ -78,10 +79,12 @@ for (const viewport of [
         '.diary-footprints-overlay[data-artwork-ready="true"] .diary-art-footprints img',
       ),
     ).toHaveCount(10);
-    await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-base.webp$/);
+    await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-paper.webp$/);
+    expect(await page.locator('.book-size').boundingBox()).toEqual(coverFrame);
     await page.screenshot({ path: `test-results/production-diary-${viewport.width}.png` });
     await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.reading-position')).toContainText('全书目录');
+    expect(await page.locator('.book-size').boundingBox()).toEqual(coverFrame);
     const contents = page.locator('.book-page[aria-hidden="false"] .artwork-contents');
     await expect(contents.locator('.contents-art-row')).toHaveCount(8);
     await expect(contents.locator('.contents-chapter-pending')).toHaveCount(7);
@@ -99,29 +102,8 @@ for (const viewport of [
     await contents.locator('.contents-art-row:not(:disabled)').click();
     await expect(page.locator('.reading-position')).toContainText('影像日记');
     await page.getByRole('button', { name: '下一页', exact: true }).click();
-    await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-image')).toHaveAttribute(
-      'src',
-      /diary-base.webp$/,
-    );
-    await expect(
-      page.locator('.diary-footprints-overlay[data-diary-id="chapter-01-diary-art-2"]'),
-    ).toHaveAttribute('data-artwork-ready', 'true');
-    await expect
-      .poll(() =>
-        page
-          .locator('.diary-footprints-overlay[data-artwork-ready="true"] img')
-          .evaluateAll(
-            (images) =>
-              images.length === 10 &&
-              images.every(
-                (image) =>
-                  image.complete &&
-                  image.naturalWidth > 0 &&
-                  Number(getComputedStyle(image).opacity) > 0.4,
-              ),
-          ),
-      )
-      .toBe(true);
+    await expect(page.locator('.reading-position')).toContainText('江边剪报');
+    await expect(page.locator('.book-page[data-page-kind="diaryArt"]')).toHaveCount(1);
     expect(
       await page.evaluate(
         () =>
@@ -129,7 +111,6 @@ for (const viewport of [
           document.fonts.check('30px "Ma Shan Zheng"', '鸥宝日记'),
       ),
     ).toBe(true);
-    await page.screenshot({ path: `test-results/production-diary-${viewport.width}.png` });
     await page.getByRole('button', { name: '打开全书目录' }).click();
     await page
       .locator('.section-tabs')

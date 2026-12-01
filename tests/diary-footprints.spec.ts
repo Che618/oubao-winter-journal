@@ -12,9 +12,20 @@ for (const viewport of [
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
     await page.locator('.flip-engine[data-ready="true"]').waitFor();
+    const coverFrame = await page.locator('.book-size').boundingBox();
+    const coverScene = await page.locator('.book-stage').boundingBox();
+    await page.screenshot({ path: `test-results/alignment-cover-${viewport.width}.png` });
     await page.getByRole('button', { name: '翻开我们的故事' }).click();
     const diary = page.locator('.book-page[aria-hidden="false"] .diary-art-inner');
     await expect(diary).toHaveAttribute('data-artwork-ready', 'true');
+    expect(await page.locator('.book-size').boundingBox()).toEqual(coverFrame);
+    expect(await page.locator('.book-stage').boundingBox()).toEqual(coverScene);
+    await expect(page.locator('.book-stage')).toHaveCSS(
+      'background-image',
+      /screen\/notebook-scene.webp/,
+    );
+    await expect(page.locator('.book-page[data-page-kind="diaryArt"]')).toHaveCount(1);
+    await expect(page.locator('.book-page[data-page-id="chapter-01-diary-art-2"]')).toHaveCount(0);
     const steps = page.locator(
       '.book-page[aria-hidden="false"] .diary-art-footprints img, .diary-footprints-overlay[data-artwork-ready="true"] .diary-art-footprints img',
     );
@@ -86,6 +97,9 @@ for (const viewport of [
       'data-motion-ready',
       'true',
     );
+    expect(await page.locator('.book-size').boundingBox()).toEqual(coverFrame);
+    expect(await page.locator('.book-stage').boundingBox()).toEqual(coverScene);
+    await page.screenshot({ path: `test-results/alignment-contents-${viewport.width}.png` });
     await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.reading-position')).toContainText('影像日记');
     await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
@@ -93,15 +107,25 @@ for (const viewport of [
       'true',
     );
     await page.getByRole('button', { name: '下一页', exact: true }).click();
-    const second = page.locator(
-      '.diary-footprints-overlay[data-diary-id="chapter-01-diary-art-2"]',
+    await expect(page.locator('.reading-position')).toContainText('江边剪报');
+    await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+      'data-motion-ready',
+      'true',
     );
-    await expect(second).toHaveAttribute('data-artwork-ready', 'true');
-    await expect(second.locator('img').last()).toHaveCSS('opacity', '0');
+    await page.getByRole('button', { name: '打开全书目录' }).click();
+    await page
+      .locator('.section-tabs')
+      .getByRole('button', { name: '鸥宝日记', exact: true })
+      .click();
+    const replay = page.locator(
+      '.diary-footprints-overlay[data-diary-id="chapter-01-diary-art-1"]',
+    );
+    await expect(replay).toHaveAttribute('data-artwork-ready', 'true');
+    await expect(replay.locator('img').last()).toHaveCSS('opacity', '0');
     await page.getByRole('button', { name: '装饰动效' }).click();
     await expect
       .poll(() =>
-        second
+        replay
           .locator('img')
           .evaluateAll((images) =>
             images.every(
@@ -113,22 +137,21 @@ for (const viewport of [
           ),
       )
       .toBe(true);
-    const secondBounds = await second.locator('img').evaluateAll((images) =>
+    const replayBounds = await replay.locator('img').evaluateAll((images) =>
       images.map((image) => {
         const box = image.getBoundingClientRect();
         return { x: box.x, y: box.y, width: box.width, height: box.height };
       }),
     );
-    expect(secondBounds).toEqual(bounds);
-    await page.screenshot({ path: `test-results/diary-second-footprints-${viewport.width}.png` });
+    expect(replayBounds).toEqual(bounds);
     await page.setViewportSize({ width: 430, height: 932 });
-    await expect(second).toHaveAttribute('data-artwork-ready', 'true');
-    await expect(page.locator('.diary-footprints-overlay')).toHaveCount(2);
+    await expect(replay).toHaveAttribute('data-artwork-ready', 'true');
+    await expect(page.locator('.diary-footprints-overlay')).toHaveCount(1);
     await expect(page.locator('.diary-footprints-overlay[data-artwork-ready="true"]')).toHaveCount(
       1,
     );
     await page.getByRole('button', { name: '下一页', exact: true }).click();
-    await expect(page.locator('.reading-position')).toContainText('江边剪报');
+    await expect(page.locator('.reading-position')).toContainText('全书目录');
     await expect(page.locator('.diary-footprints-overlay[data-artwork-ready="true"]')).toHaveCount(
       0,
     );

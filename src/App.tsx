@@ -288,7 +288,6 @@ export default function App() {
           '--ending-scene': `url("${content?.ending.artwork?.scene ?? ''}")`,
           '--migration-paper': `url("${content?.journey?.map?.paper ?? asset('notebook-blank.webp')}")`,
           '--migration-scene': `url("${content?.journey?.map?.scene ?? asset('screen/notebook-scene.webp')}")`,
-          '--diary-scene': `url("${currentPage?.kind === 'diaryArt' ? currentPage.artwork : ''}")`,
         } as React.CSSProperties
       }
     >

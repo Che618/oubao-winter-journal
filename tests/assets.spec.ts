@@ -85,15 +85,23 @@ test('场景背景保留原PNG像素，首页纸面来自指定的2号设计图'
     .raw()
     .toBuffer();
   expect(diarySource.equals(diaryDerived)).toBe(true);
+  const paperSource = await sharp('public/assets/chapter-01/diary-base.webp')
+    .extract({ left: 74, top: 90, width: 671, height: 1008 })
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+  const paperDerived = await sharp('public/assets/chapter-01/diary-paper.webp')
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+  expect(paperSource.equals(paperDerived)).toBe(true);
 });
 
 for (const viewport of [
   { width: 320, height: 568 },
   { width: 390, height: 844 },
 ]) {
-  test(`${viewport.width}px 首页直接用原封面，两张日记设计页和18张照片均可浏览`, async ({
-    page,
-  }) => {
+  test(`${viewport.width}px 首页直接用原封面，保留一张日记设计页和18张照片`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/');
     await page.locator('.flip-engine[data-ready="true"]').waitFor();
@@ -117,12 +125,12 @@ for (const viewport of [
       '.diary-footprints-overlay[data-diary-id="chapter-01-diary-art-1"] .diary-art-footprints img',
     );
     await expect(steps).toHaveCount(10);
-    await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-base.webp$/);
+    await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-paper.webp$/);
     const sceneRatio = await page.locator('.book-stage').evaluate((element) => {
       const rect = element.getBoundingClientRect();
       return rect.width / rect.height;
     });
-    expect(sceneRatio).toBeCloseTo(816 / 1278, 3);
+    expect(sceneRatio).toBeCloseTo(1511 / 2845, 3);
     await expect(steps.first()).toHaveAttribute('src', /diary-footprint.webp$/);
     await page.screenshot({ path: `test-results/diary-design-${viewport.width}.png` });
     await page.getByRole('button', { name: '打开全书目录' }).click();

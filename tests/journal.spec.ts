@@ -158,7 +158,8 @@ for (const viewport of [
         articleMatches:
           normalized(text('.article-flow [data-source-paragraph]')) === normalized(article),
         diaryMatches: chapter.diaryPages
-          ? document.querySelectorAll('.book-page[data-page-kind="diaryArt"]').length === 2
+          ? document.querySelectorAll('.book-page[data-page-kind="diaryArt"]').length ===
+            chapter.diaryPages.length
           : normalized(text('.diary-flow [data-source-paragraph]')) ===
             normalized([...chapter.diary.paragraphs, chapter.diary.signature].join('')),
         clipped,
@@ -170,7 +171,7 @@ for (const viewport of [
     expect(report.articleMatches).toBe(true);
     expect(report.diaryMatches).toBe(true);
     expect(report.indentErrors).toEqual([]);
-    expect(await page.locator('.book-page[data-page-kind="diaryArt"]').count()).toBe(2);
+    expect(await page.locator('.book-page[data-page-kind="diaryArt"]').count()).toBe(1);
     expect(report.clipped).toBe(0);
     expect(report.width).toBeLessThanOrEqual(viewport.width);
     // 逐页检查真正显示的正文，防止隐藏页的零尺寸掩盖溢出。
