@@ -52,6 +52,31 @@ body::after { width: 42vw; height: 42vw; background: #edbb9f; right: -12vw; bott
   background: var(--paper); box-shadow: 0 0 60px rgba(58, 40, 25, .22);
   isolation: isolate;
 }
+body.game-started {
+  background: var(--paper);
+}
+body.game-started::before,
+body.game-started::after {
+  display: none;
+}
+body.game-started .app {
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+body.game-standalone .app {
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 .stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .screen { position: absolute; inset: 0; display: none; overflow: hidden; }
 .screen.active { display: block; animation: screen-in .45s cubic-bezier(.2,.75,.25,1) both; }

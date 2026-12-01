@@ -1,5 +1,8 @@
 /* 设计原图的统一坐标：1511×2845，纸面为 (136,418,1240,1835)。
    原场景保持颜色、纹理与投影，翻书只替换纸面区域。 */
+.app-shell {
+  --regular-scene-height: 100svh;
+}
 .landscape-background {
   background: var(--scene-edge) center / 100% 100% no-repeat;
 }
@@ -78,20 +81,22 @@
 .app-shell[data-diary-page='true'] .book-stage {
   background-image: var(--diary-scene);
   width: auto;
-  height: min(100svh, calc(100vw * 2005 / 1280));
+  height: min(100svh, calc(100vw * 1278 / 816));
   max-height: none;
-  aspect-ratio: 1280 / 2005;
+  aspect-ratio: 816 / 1278;
   background-size: 100% 100%;
   background-position: center;
 }
 .app-shell[data-diary-page='true'] .landscape-background {
-  opacity: 0;
+  opacity: 1;
+  background: var(--scene-image) center / cover no-repeat;
 }
 .app-shell[data-diary-page='true'] .book-size {
-  left: calc(115 / 1280 * 100%);
-  top: calc(132 / 2005 * 100%);
-  width: calc(1052 / 1280 * 100%);
-  height: calc(1560 / 2005 * 100%);
+  left: calc(69 / 816 * 100%);
+  top: calc(85 / 1278 * 100%);
+  /* Keep the flip engine stable; only the artwork canvas follows the diary scene. */
+  width: calc(var(--regular-scene-height) * 1240 / 2845);
+  height: calc(var(--regular-scene-height) * 1835 / 2845);
 }
 .app-shell[data-diary-page='true'] .book-stage {
   left: 50%;
@@ -119,6 +124,40 @@
   height: 100%;
   border: 0;
 }
+.app-shell[data-game-fullscreen='true'] {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  background: #f7efdf;
+}
+.app-shell[data-game-fullscreen='true'] .landscape-background,
+.app-shell[data-game-fullscreen='true'] .site-header,
+.app-shell[data-game-fullscreen='true'] .reader-controls,
+.app-shell[data-game-fullscreen='true'] .desktop-margin {
+  visibility: hidden !important;
+}
+.app-shell[data-game-fullscreen='true'] .page-game .embedded-game {
+  position: fixed;
+  z-index: 20000;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+}
+.app-shell[data-game-fullscreen='true'] .page-game .embedded-game iframe {
+  position: fixed;
+  inset: 0;
+  z-index: 20001;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+}
 .diary-art-inner {
   position: relative;
   width: 100%;
@@ -128,8 +167,8 @@
 }
 .diary-art-canvas {
   position: relative;
-  width: 100%;
-  aspect-ratio: 1052 / 1560;
+  width: calc(min(100vw, 100svh * 816 / 1278) * 681 / 816);
+  aspect-ratio: 681 / 1038;
 }
 .diary-art-image {
   position: absolute;
@@ -147,26 +186,26 @@
   position: absolute;
   left: var(--foot-left);
   top: var(--foot-top);
-  width: 5.7%;
+  width: 5.3%;
   height: auto;
   opacity: 0;
-  transform: rotate(var(--foot-rotate)) scale(0.82);
+  transform: translate(-50%, -50%) rotate(var(--foot-rotate));
 }
 .book-page[data-motion-ready='true'].page-diaryArt .diary-art-footprints img {
-  opacity: 0.72;
+  opacity: var(--foot-opacity, 0.72);
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='on'] .book-page[data-motion-ready='true'].page-diaryArt .diary-art-footprints img {
-    animation: diary-footstep 0.34s calc(var(--step) * 0.13s) ease-out both;
+    animation: diary-footstep 0.52s calc(var(--step) * 0.3s + 0.15s) ease-out both;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='on'] .book-page[data-motion-ready='true'] .cover-writing-title {
-    animation: writing-reveal 1.6s steps(5, end) 0.3s both;
+    animation: writing-fade 2s ease-out 0.25s both;
   }
   [data-motion='on'] .book-page[data-motion-ready='true'] .cover-writing-subtitle {
-    animation: writing-reveal 1.6s steps(14, end) 1.9s both;
+    animation: writing-fade 2s ease-out 1.25s both;
   }
 }
 .cover-writing {
@@ -192,12 +231,14 @@
   top: calc(1598 / 1835 * 100%);
   width: calc(590 / 1240 * 100%);
 }
-@keyframes writing-reveal {
+@keyframes writing-fade {
   from {
-    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+    transform: translateY(6px);
   }
   to {
-    clip-path: inset(0);
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 @keyframes cover-ink-reveal {
@@ -211,11 +252,9 @@
 @keyframes diary-footstep {
   from {
     opacity: 0;
-    transform: translateY(5px) rotate(0deg) scale(0.7);
   }
   to {
-    opacity: 0.72;
-    transform: translateY(0) rotate(var(--foot-rotate)) scale(1);
+    opacity: var(--foot-opacity, 0.72);
   }
 }
 .page-backCover {
@@ -323,6 +362,9 @@
   font-size: 10px;
 }
 @media (max-width: 600px) {
+  .app-shell {
+    --regular-scene-height: max(100svh, calc(100vw * 2845 / 1511));
+  }
   .book-stage {
     height: max(100svh, calc(100vw * 2845 / 1511));
   }

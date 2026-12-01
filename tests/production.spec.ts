@@ -73,15 +73,15 @@ for (const viewport of [
     await page.getByRole('button', { name: '翻开我们的故事' }).click();
     await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
     const diary = page.locator('.book-page[aria-hidden="false"] .diary-art-inner');
-    await expect(diary.locator('.diary-art-footprints img')).toHaveCount(9);
-    await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-1.webp$/);
+    await expect(diary.locator('.diary-art-footprints img')).toHaveCount(10);
+    await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-base.webp$/);
     await page.screenshot({ path: `test-results/production-diary-${viewport.width}.png` });
     await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.reading-position')).toContainText('影像日记');
     await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-image')).toHaveAttribute(
       'src',
-      /diary-2.webp$/,
+      /diary-base.webp$/,
     );
     expect(
       await page.evaluate(

@@ -16,6 +16,7 @@ test('第一章28张素材全部有网页用途，18张照片完整编入相簿'
       .filter((file) => /\.(png|jpe?g)$/i.test(String(file)))
       .map((file) => String(file).replaceAll(path.sep, '/'))
       .filter((file) => file.startsWith('第一章 平面素材打包/') || file.startsWith('红嘴鸥照片/'))
+      .filter((file) => !file.endsWith('/欧宝日记（无脚印）.jpg'))
       .sort();
     expect(manifest.map((entry) => entry.source).sort()).toEqual(files);
   }
@@ -37,7 +38,9 @@ test('第一章28张素材全部有网页用途，18张照片完整编入相簿'
   );
   for (const entry of manifest)
     if (entry.asset === 'footprint.webp') {
-      expect(rendered, `未展示：${entry.source}`).toContain('assets/chapter-01/diary-step-1.webp');
+      expect(rendered, `未展示：${entry.source}`).toContain(
+        'assets/chapter-01/diary-footprint.webp',
+      );
     } else {
       expect(rendered, `未展示：${entry.source}`).toContain(
         `assets/${entry.asset.startsWith('notebook-') ? 'screen/' : ''}${entry.asset}`,
@@ -71,6 +74,17 @@ test('场景背景保留原PNG像素，首页纸面来自指定的2号设计图'
     .raw()
     .toBuffer();
   expect(cover.equals(derivedCover)).toBe(true);
+  const diarySource = await sharp(
+    path.join('红嘴鸥第一章', '第一章 平面素材打包', '日记本设计素材', '欧宝日记（无脚印）.jpg'),
+  )
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+  const diaryDerived = await sharp('public/assets/chapter-01/diary-base.webp')
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+  expect(diarySource.equals(diaryDerived)).toBe(true);
 });
 
 for (const viewport of [
@@ -99,11 +113,16 @@ for (const viewport of [
     await expect(page.locator('.page-contents')).toHaveCount(0);
     const diary = page.locator('.book-page[aria-hidden="false"] .diary-art-inner');
     await expect(diary).toHaveCount(1);
-    await expect(diary.locator('.diary-art-footprints img')).toHaveCount(9);
-    await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-1.webp$/);
+    await expect(diary.locator('.diary-art-footprints img')).toHaveCount(10);
+    await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-base.webp$/);
+    const sceneRatio = await page.locator('.book-stage').evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.width / rect.height;
+    });
+    expect(sceneRatio).toBeCloseTo(816 / 1278, 3);
     await expect(diary.locator('.diary-art-footprints img').first()).toHaveAttribute(
       'src',
-      /diary-step-1.webp$/,
+      /diary-footprint.webp$/,
     );
     await page.screenshot({ path: `test-results/diary-design-${viewport.width}.png` });
     await page.getByRole('button', { name: '打开全书目录' }).click();

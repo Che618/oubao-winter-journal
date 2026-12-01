@@ -52,6 +52,7 @@ export default function App() {
   const [index, setIndex] = useState(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [menu, setMenu] = useState(false);
+  const [gameFullscreen, setGameFullscreen] = useState(false);
   const [toast, setToast] = useState('');
   const [image, setImage] = useState<{ src: string; alt: string } | null>(null);
   const [resume, setResume] = useState(() => readSaved<ReadingPosition | null>('position', null));
@@ -249,6 +250,33 @@ export default function App() {
       music.startReading();
     }
   }, [currentPage?.kind, music.startReading]);
+  useEffect(() => {
+    const onGameFullscreen = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.data?.type !== 'oubao-game-fullscreen')
+        return;
+      const activeFrame = document.querySelector<HTMLIFrameElement>(
+        '.book-page.page-game[aria-hidden="false"] iframe',
+      );
+      if (!activeFrame || event.source !== activeFrame.contentWindow) return;
+      if (event.data.standalone) {
+        const iframe = document.querySelector<HTMLIFrameElement>(
+          '.book-page.page-game[aria-hidden="false"] iframe',
+        );
+        if (!iframe) return;
+        const destination = new URL(iframe.src);
+        destination.searchParams.set('fromBook', '1');
+        destination.searchParams.set('start', '1');
+        window.location.assign(destination.href);
+        return;
+      }
+      setGameFullscreen(Boolean(event.data.active));
+    };
+    window.addEventListener('message', onGameFullscreen);
+    return () => window.removeEventListener('message', onGameFullscreen);
+  }, []);
+  useEffect(() => {
+    if (currentPage?.kind !== 'game') setGameFullscreen(false);
+  }, [currentPage?.kind]);
   const progress = pages.length > 1 ? index / (pages.length - 1) : 0;
   const sections = pages.reduce<{ title: string; index: number }[]>((result, page, i) => {
     const title = getPageName(page);
@@ -262,6 +290,7 @@ export default function App() {
       data-motion={motion.enabled ? 'on' : 'off'}
       data-map-page={currentPage?.kind === 'journey' && !!content?.journey?.map}
       data-diary-page={currentPage?.kind === 'diaryArt'}
+      data-game-fullscreen={gameFullscreen}
       style={
         {
           '--paper-image': `url("${asset('paper.webp')}")`,

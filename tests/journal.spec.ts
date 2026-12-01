@@ -18,6 +18,14 @@ test('动态模式翻页后可读，可暂停并记住偏好，系统减少动�
   await ready(page);
   const toggle = page.getByRole('button', { name: '装饰动效' });
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.page-cover .cover-writing-title')).toHaveCSS(
+    'animation-name',
+    'writing-fade',
+  );
+  await expect(page.locator('.page-cover .cover-writing-subtitle')).toHaveCSS(
+    'animation-name',
+    'writing-fade',
+  );
   await page.getByRole('button', { name: '翻开我们的故事' }).click();
   await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
   await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(

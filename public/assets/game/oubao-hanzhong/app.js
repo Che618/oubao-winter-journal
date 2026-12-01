@@ -5,6 +5,8 @@
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
   const asset = (name) => `assets/${name}`;
   const STORAGE_KEY = "oubao-hanzhong-journal-v1";
+  const openedFromBook = new URLSearchParams(location.search).get("fromBook") === "1";
+  if (openedFromBook) document.body.classList.add("game-standalone");
 
   const stampDefs = [
     { key: "warm", name: "暖冬寻光章", short: "暖冬寻光" },
@@ -405,6 +407,20 @@
 
   function go(screenId) {
     if (!$("#" + screenId)) return;
+    if (screenId === "cover" && currentScreen !== "cover" && openedFromBook && window.parent === window && document.body.dataset.gameStarted === "true") {
+      history.back();
+      return;
+    }
+    if (screenId === "cover" && currentScreen !== "cover" && document.body.dataset.gameStarted === "true") {
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+      document.body.classList.remove("game-started");
+      delete document.body.dataset.gameStarted;
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: "oubao-game-fullscreen", active: false }, location.origin);
+      }
+    }
     clearTimeout(toastTimer);
     $("#toast").classList.remove("show");
     if (screenId === "report" && !allStamps()) {
@@ -492,6 +508,11 @@
 
   /* Loading */
   function initLoading() {
+    if (openedFromBook && new URLSearchParams(location.search).get("start") === "1") {
+      go("cover");
+      setTimeout(startJourney, 0);
+      return;
+    }
     const messages = ["厚毛衣塞不下啦，听说汉中用不上！", "3000公里特种兵飞行，即将发车！", "墨镜、鱼干抱枕、五星测评表，一个都不能少！"];
     let messageIndex = 0;
     const messageTimer = setInterval(() => {
@@ -519,6 +540,24 @@
   }
 
   function startJourney() {
+    document.body.dataset.gameStarted = "true";
+    document.body.classList.add("game-started");
+    if (window.parent !== window) {
+      if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+        window.parent.postMessage({ type: "oubao-game-fullscreen", active: true }, location.origin);
+        document.documentElement.requestFullscreen().catch(() => {
+          window.parent.postMessage(
+            { type: "oubao-game-fullscreen", standalone: true },
+            location.origin,
+          );
+        });
+      } else {
+        window.parent.postMessage(
+          { type: "oubao-game-fullscreen", standalone: true },
+          location.origin,
+        );
+      }
+    }
     ensureAudio();
     nudgeBgm(1500);
     tone(620, 0.12, "sine", 0.04);
@@ -1748,6 +1787,11 @@
 
   /* Global events */
   function initEvents() {
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && window.parent !== window && document.body.dataset.gameStarted === "true") {
+        go("cover");
+      }
+    });
     $("#startBtn").addEventListener("click", startJourney);
     $("#soundBtn").addEventListener("click", toggleSound);
     $("#coverSoundBtn").addEventListener("click", toggleSound);

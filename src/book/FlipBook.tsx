@@ -251,7 +251,11 @@ export const FlipBook = forwardRef<BookHandle, Props>(function FlipBook(props, r
         else container.remove();
       }, 0);
       container.style.display = 'none';
-      nodes.forEach((node) => node.querySelectorAll('video').forEach((video) => video.pause()));
+      nodes.forEach((node) => {
+        node.inert = true;
+        node.setAttribute('aria-hidden', 'true');
+        node.querySelectorAll('video').forEach((video) => video.pause());
+      });
     };
   }, [props.pages, props.width, props.height, reducedMotion]);
 

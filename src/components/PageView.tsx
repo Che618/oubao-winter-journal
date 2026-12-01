@@ -173,9 +173,10 @@ function DiaryArtwork({
                 style={
                   {
                     '--step': index,
-                    '--foot-left': `${(([232, 298, 381, 449, 540, 607, 687, 750, 836][index] - 115) / 1052) * 100}%`,
-                    '--foot-top': `${(((index % 2 ? 1589 : 1546) - 132) / 1560) * 100}%`,
-                    '--foot-rotate': `${index % 2 ? -65 : -115}deg`,
+                    '--foot-left': `${[14.4, 20.7, 28.3, 35.2, 43.2, 49.9, 57, 63.6, 70.9, 78.4][index]}%`,
+                    '--foot-top': `${index % 2 ? 91.5 : 88.9}%`,
+                    '--foot-rotate': `${index % 2 ? 110 : 70}deg`,
+                    '--foot-opacity': Math.max(0.48, 0.9 - index * 0.045),
                   } as CSSProperties
                 }
               />
