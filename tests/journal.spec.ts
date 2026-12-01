@@ -35,7 +35,7 @@ test('动态模式翻页后可读，可暂停并记住偏好，系统减少动�
   await expect
     .poll(() =>
       page
-        .locator('.book-page[aria-hidden="false"] .diary-art-footprints img')
+        .locator('.diary-footprints-overlay[data-artwork-ready="true"] .diary-art-footprints img')
         .first()
         .evaluate((el) => getComputedStyle(el).animationName),
     )

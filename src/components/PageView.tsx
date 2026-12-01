@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -289,17 +290,23 @@ function Paragraphs({
 }
 
 function DiaryArtwork({
+  pageId,
   artwork,
   alt,
   footprints,
 }: {
+  pageId: string;
   artwork: string;
   alt: string;
   footprints?: string[];
 }) {
   const steps = footprints ?? [];
   const host = useRef<HTMLDivElement>(null);
+  const [scene, setScene] = useState<Element | null>(null);
   const ready = useArtworkPlayback(host, [artwork, ...steps]);
+  useEffect(() => {
+    setScene(host.current?.closest('.book-stage') ?? null);
+  }, []);
   return (
     <div
       ref={host}
@@ -308,29 +315,41 @@ function DiaryArtwork({
       role="img"
       aria-label={alt}
     >
-      <div className="diary-art-canvas">
-        <img className="diary-art-image" data-src={artwork} alt="" decoding="async" />
-        {footprints && (
-          <div className="diary-art-footprints" aria-hidden="true">
-            {steps.map((src, index) => (
-              <img
-                key={index}
-                data-src={src}
-                alt=""
-                style={
-                  {
-                    '--step': index,
-                    '--foot-left': `${[14.4, 20.7, 28.3, 35.2, 43.2, 49.9, 57, 63.6, 70.9, 78.4][index]}%`,
-                    '--foot-top': `${index % 2 ? 91.5 : 88.9}%`,
-                    '--foot-rotate': `${index % 2 ? 110 : 70}deg`,
-                    '--foot-opacity': Math.max(0.48, 0.9 - index * 0.045),
-                  } as CSSProperties
-                }
-              />
-            ))}
-          </div>
+      <img className="diary-art-image" data-src={artwork} alt="" decoding="async" />
+      {scene &&
+        steps.length > 0 &&
+        createPortal(
+          <div
+            className="diary-footprints-overlay"
+            data-diary-id={pageId}
+            data-artwork-ready={ready}
+            aria-hidden="true"
+          >
+            <div className="diary-art-canvas">
+              <div className="diary-art-footprints" aria-hidden="true">
+                {steps.map((src, index) => (
+                  <img
+                    key={index}
+                    data-src={src}
+                    src={ready ? src : undefined}
+                    alt=""
+                    decoding="async"
+                    style={
+                      {
+                        '--step': index,
+                        '--foot-left': `${[14.4, 20.7, 28.3, 35.2, 43.2, 49.9, 57, 63.6, 70.9, 78.4][index]}%`,
+                        '--foot-top': `${index % 2 ? 91.5 : 88.9}%`,
+                        '--foot-rotate': `${index % 2 ? 110 : 70}deg`,
+                        '--foot-opacity': Math.max(0.48, 0.9 - index * 0.045),
+                      } as CSSProperties
+                    }
+                  />
+                ))}
+              </div>
+            </div>
+          </div>,
+          scene,
         )}
-      </div>
     </div>
   );
 }
@@ -541,7 +560,14 @@ export function PageView(props: PageViewProps) {
       );
       break;
     case 'diaryArt':
-      content = <DiaryArtwork artwork={page.artwork} alt={page.alt} footprints={page.footprints} />;
+      content = (
+        <DiaryArtwork
+          pageId={page.id}
+          artwork={page.artwork}
+          alt={page.alt}
+          footprints={page.footprints}
+        />
+      );
       break;
     case 'contentsArt':
       content = chapter.bookContents ? (

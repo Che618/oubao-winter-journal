@@ -113,17 +113,17 @@ for (const viewport of [
     await expect(page.locator('.page-contents')).toHaveCount(0);
     const diary = page.locator('.book-page[aria-hidden="false"] .diary-art-inner');
     await expect(diary).toHaveCount(1);
-    await expect(diary.locator('.diary-art-footprints img')).toHaveCount(10);
+    const steps = page.locator(
+      '.diary-footprints-overlay[data-diary-id="chapter-01-diary-art-1"] .diary-art-footprints img',
+    );
+    await expect(steps).toHaveCount(10);
     await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-base.webp$/);
     const sceneRatio = await page.locator('.book-stage').evaluate((element) => {
       const rect = element.getBoundingClientRect();
       return rect.width / rect.height;
     });
     expect(sceneRatio).toBeCloseTo(816 / 1278, 3);
-    await expect(diary.locator('.diary-art-footprints img').first()).toHaveAttribute(
-      'src',
-      /diary-footprint.webp$/,
-    );
+    await expect(steps.first()).toHaveAttribute('src', /diary-footprint.webp$/);
     await page.screenshot({ path: `test-results/diary-design-${viewport.width}.png` });
     await page.getByRole('button', { name: '打开全书目录' }).click();
     await page

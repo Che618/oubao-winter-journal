@@ -141,6 +141,7 @@
   background: var(--scene-image) center / cover no-repeat;
 }
 .app-shell[data-diary-page='true'] .book-size {
+  z-index: 1;
   left: calc(69 / 816 * 100%);
   top: calc(85 / 1278 * 100%);
   /* Keep the flip engine stable; only the artwork canvas follows the diary scene. */
@@ -282,10 +283,22 @@
   padding: 0 !important;
   overflow: visible;
 }
+.diary-footprints-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  visibility: hidden;
+  pointer-events: none;
+}
+.diary-footprints-overlay[data-artwork-ready='true'] {
+  visibility: visible;
+}
 .diary-art-canvas {
-  position: relative;
-  width: calc(min(100vw, 100svh * 816 / 1278) * 681 / 816);
-  aspect-ratio: 681 / 1038;
+  position: absolute;
+  left: calc(69 / 816 * 100%);
+  top: calc(85 / 1278 * 100%);
+  width: calc(681 / 816 * 100%);
+  height: calc(1038 / 1278 * 100%);
 }
 .diary-art-image {
   position: absolute;
@@ -308,11 +321,14 @@
   opacity: 0;
   transform: translate(-50%, -50%) rotate(var(--foot-rotate));
 }
-.diary-art-inner[data-artwork-ready='true'] .diary-art-footprints img {
+.diary-footprints-overlay[data-artwork-ready='true'] .diary-art-footprints img {
   opacity: var(--foot-opacity, 0.72);
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-motion='on'] .diary-art-inner[data-artwork-ready='true'] .diary-art-footprints img {
+  [data-motion='on']
+    .diary-footprints-overlay[data-artwork-ready='true']
+    .diary-art-footprints
+    img {
     animation: diary-footstep 0.42s calc(var(--step) * 0.65s + 0.4s) ease-out both;
   }
 }

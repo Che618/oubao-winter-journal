@@ -85,7 +85,9 @@ test('图片慢加载时，日记文字整页不动，脚印加载后从左向�
   await page.screenshot({ path: 'test-results/cover-title-glyphs.png' });
   await page.getByRole('button', { name: '翻开我们的故事' }).click();
   const diary = page.locator('.book-page[aria-hidden="false"] .diary-art-inner');
-  const steps = diary.locator('.diary-art-footprints img');
+  const steps = page.locator(
+    '.diary-footprints-overlay[data-diary-id="chapter-01-diary-art-1"] .diary-art-footprints img',
+  );
   await expect(diary).toHaveAttribute('data-artwork-ready', 'false');
   expect(
     await steps.evaluateAll((images) =>
