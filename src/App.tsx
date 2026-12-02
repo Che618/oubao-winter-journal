@@ -278,6 +278,7 @@ export default function App() {
           '--paper-image': `url("${asset('paper.webp')}")`,
           '--blank-image': `url("${asset('screen/notebook-blank.webp')}")`,
           '--cover-image': `url("${asset('chapter-01/cover-unlettered.webp')}")`,
+          '--cover-paper': `url("${asset('chapter-01/cover-paper.webp')}")`,
           '--logo-image': `url("${asset('screen/notebook-logo.webp')}")`,
           '--scene-image': `url("${asset('screen/notebook-scene.webp')}")`,
           '--scene-edge': `url("${asset('screen/scene-edge.webp')}")`,

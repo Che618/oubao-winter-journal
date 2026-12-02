@@ -7,7 +7,7 @@ const manifest: { source: string; asset: string }[] = JSON.parse(
   readFileSync('public/assets/chapter-01-sources.json', 'utf8'),
 );
 
-test('第一章28张素材全部有网页用途，18张照片完整编入相簿', async ({ page }) => {
+test('第一章素材来源清单完整，影像相簿仅保留18张实景照片', async ({ page }) => {
   expect(manifest).toHaveLength(28);
   // 本机还保留原图时，逐文件核对；CI不依赖原始素材。
   const sourceRoot = '红嘴鸥第一章';
@@ -37,7 +37,10 @@ test('第一章28张素材全部有网页用途，18张照片完整编入相簿'
     ].join('\n'),
   );
   for (const entry of manifest)
-    if (entry.asset === 'footprint.webp') {
+    if (['oubao.webp', 'family.webp', 'mother.webp', 'father.webp'].includes(entry.asset)) {
+      // 最新要求将这几张独立角色图移出相簿，原素材及来源清单仍保留。
+      continue;
+    } else if (entry.asset === 'footprint.webp') {
       expect(rendered, `未展示：${entry.source}`).toContain(
         'assets/chapter-01/diary-footprint.webp',
       );
@@ -53,7 +56,10 @@ test('第一章28张素材全部有网页用途，18张照片完整编入相簿'
   const photos = await page
     .locator('.album-carousel img')
     .evaluateAll((images) => images.map((image) => image.getAttribute('data-src')));
-  expect(new Set(photos).size).toBe(22);
+  expect(new Set(photos).size).toBe(18);
+  expect(photos.every((src) => /assets\/chapter-01\/photo-\d{2}\.webp$/.test(src ?? ''))).toBe(
+    true,
+  );
   expect(await page.locator('.family-companions img').count()).toBe(0);
   expect(await page.locator('.page-artwork').count()).toBe(0);
 });
@@ -119,10 +125,7 @@ for (const viewport of [
         }),
       );
     });
-    await expect(page.locator('.page-cover')).toHaveCSS(
-      'background-image',
-      /cover-unlettered.webp/,
-    );
+    await expect(page.locator('.page-cover')).toHaveCSS('background-image', /cover-paper.webp/);
     await page.getByRole('button', { name: '翻开我们的故事' }).click();
     await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
     await expect(page.locator('.page-contents')).toHaveCount(0);
@@ -154,7 +157,7 @@ for (const viewport of [
       const previousId = await current.getAttribute('data-page-id');
       if (kind === 'album') {
         spreads++;
-        await expect(current.locator('.album-carousel figure')).toHaveCount(22);
+        await expect(current.locator('.album-carousel figure')).toHaveCount(18);
         const images = current.locator('img');
         await expect
           .poll(() =>
@@ -170,7 +173,7 @@ for (const viewport of [
           ),
           imageCount: inner.querySelectorAll('.album-carousel img').length,
         }));
-        expect(layout).toEqual({ fits: true, images: true, imageCount: 22 });
+        expect(layout).toEqual({ fits: true, images: true, imageCount: 18 });
         await expect
           .poll(() =>
             images.evaluateAll(
@@ -178,7 +181,7 @@ for (const viewport of [
                 items.filter((image) => (image as HTMLImageElement).naturalWidth > 0).length,
             ),
           )
-          .toBe(22);
+          .toBe(18);
         expect(
           await images.first().evaluate((image) => (image as HTMLImageElement).clientHeight),
         ).toBeGreaterThan(40);
@@ -189,8 +192,8 @@ for (const viewport of [
           await page.screenshot({ path: `test-results/album-${viewport.width}.png` });
         if (spreads === 1) {
           const nextPhoto = current.getByRole('button', { name: '下一张照片' });
-          for (let imageIndex = 1; imageIndex < 22; imageIndex++) await nextPhoto.click();
-          await expect(current.locator('.album-carousel-controls')).toContainText('22 / 22');
+          for (let imageIndex = 1; imageIndex < 18; imageIndex++) await nextPhoto.click();
+          await expect(current.locator('.album-carousel-controls')).toContainText('18 / 18');
           await expect(current.locator('.album-carousel-controls button').last()).toBeDisabled();
         }
       }

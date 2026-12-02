@@ -19,7 +19,7 @@ async function bluePixels(buffer: Buffer) {
   return count;
 }
 
-test('首页先无字，加载遮罩撤下后五个原字依次蹦出，回封面重播', async ({ page }) => {
+test('首屏 LOGO 自动翻开，合影先显现，再出现原字，回封面重播', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -36,27 +36,51 @@ test('首页先无字，加载遮罩撤下后五个原字依次蹦出，回封�
     const title = cover.locator('.cover-writing-title');
     const glyphs = cover.locator('.cover-title-glyph');
     await expect(page.locator('#startup-cover')).toBeVisible();
+    await expect(page.locator('.startup-full')).toHaveAttribute('src', /homepage-logo.webp$/);
     await expect(cover).toHaveAttribute('data-artwork-ready', 'false');
     // Longer than the first glyph delay: the intro must not run under the startup cover.
     await page.waitForTimeout(900);
     await expect(cover).toHaveAttribute('data-artwork-ready', 'false');
-    expect(await bluePixels(await title.screenshot())).toBe(0);
+    expect(
+      await glyphs.evaluateAll((images) =>
+        images.every((image) => getComputedStyle(image).opacity === '0'),
+      ),
+    ).toBe(true);
+    await expect(cover.locator('.cover-photo')).toHaveCSS('opacity', '0');
+    await page.screenshot({ path: 'test-results/cover-intro-logo.png' });
 
     release();
+    await expect(page.locator('#startup-cover')).toHaveClass('is-opening');
+    await expect(cover).toHaveAttribute('data-artwork-ready', 'false');
+    await page.locator('.startup-leaf').evaluate((leaf) => {
+      leaf.getAnimations().forEach((animation) => {
+        animation.pause();
+        animation.currentTime = 350;
+      });
+    });
+    await page.screenshot({ path: 'test-results/cover-intro-page-turn.png' });
+    await page.locator('.startup-leaf').evaluate((leaf) => {
+      leaf.getAnimations().forEach((animation) => animation.finish());
+    });
     await expect(page.locator('#startup-cover')).toHaveCount(0);
     await expect(cover).toHaveAttribute('data-artwork-ready', 'true');
     await pauseIntro(page, 0);
     await expect(glyphs).toHaveCount(5);
+    await expect(cover.locator('.cover-photo')).toHaveCSS('opacity', '0');
     expect(await bluePixels(await title.screenshot())).toBe(0);
     await page.screenshot({ path: 'test-results/cover-intro-blank.png' });
+    await pauseIntro(page, 1300);
+    await expect(cover.locator('.cover-photo')).toHaveCSS('opacity', '1');
+    expect(await bluePixels(await title.screenshot())).toBe(0);
+    await page.screenshot({ path: 'test-results/cover-intro-photo.png' });
     const delays = await glyphs.evaluateAll((images) =>
       images.map((image) => parseFloat(getComputedStyle(image).animationDelay)),
     );
-    expect(delays[0]).toBeGreaterThanOrEqual(0.5);
+    expect(delays[0]).toBeGreaterThanOrEqual(1.3);
     expect(delays).toEqual([...delays].sort((a, b) => a - b));
     let previousInk = 0;
     for (let index = 0; index < 5; index++) {
-      await pauseIntro(page, 850 + index * 320);
+      await pauseIntro(page, 1800 + index * 320);
       const opacity = await glyphs.evaluateAll((images) =>
         images.map((image) => Number(getComputedStyle(image).opacity)),
       );
@@ -69,7 +93,7 @@ test('首页先无字，加载遮罩撤下后五个原字依次蹦出，回封�
       await expect(cover.locator('.cover-writing-invitation')).toHaveCSS('opacity', '0');
       if (index === 1) await page.screenshot({ path: 'test-results/cover-intro-partial.png' });
     }
-    await pauseIntro(page, 4000);
+    await pauseIntro(page, 5000);
     await expect(cover.locator('.cover-writing-subtitle')).toHaveCSS('opacity', '1');
     await expect(cover.locator('.cover-writing-invitation')).toHaveCSS('opacity', '1');
     await page.screenshot({ path: 'test-results/cover-intro-complete.png' });
@@ -80,8 +104,10 @@ test('首页先无字，加载遮罩撤下后五个原字依次蹦出，回封�
     await expect(cover).toHaveAttribute('data-artwork-ready', 'true');
     await pauseIntro(page, 0);
     expect(await bluePixels(await title.screenshot())).toBe(0);
+    await expect(cover.locator('.cover-photo')).toHaveCSS('opacity', '0');
     await page.getByRole('button', { name: '装饰动效' }).click();
     for (const glyph of await glyphs.all()) await expect(glyph).toHaveCSS('opacity', '1');
+    await expect(cover.locator('.cover-photo')).toHaveCSS('opacity', '1');
     await expect(cover.locator('.cover-writing-invitation')).toHaveCSS('opacity', '1');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const glyph of await glyphs.all()) await expect(glyph).toHaveCSS('opacity', '1');
@@ -108,7 +134,7 @@ for (const viewport of [
     try {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await page.locator('.flip-engine[data-ready="true"]').waitFor();
-      const startup = await page.locator('#startup-cover img').boundingBox();
+      const startup = await page.locator('.startup-scene').boundingBox();
       const book = await page.locator('.book-stage').boundingBox();
       expect(startup).not.toBeNull();
       expect(book).not.toBeNull();
@@ -122,3 +148,28 @@ for (const viewport of [
     }
   });
 }
+
+test('慢加载合影时保留 LOGO，减少动态时直接显示完整封面', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/cover-photo.webp', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.locator('.flip-engine[data-ready="true"]').waitFor();
+    await expect(page.locator('.startup-full')).toBeVisible();
+    await expect(page.locator('.cover-writing')).toHaveAttribute('data-artwork-ready', 'false');
+    release();
+    await expect(page.locator('#startup-cover')).toHaveCount(0);
+    await expect(page.locator('.cover-writing')).toHaveAttribute('data-artwork-ready', 'true');
+    await expect(page.locator('.cover-photo')).toHaveCSS('opacity', '1');
+    await expect(page.locator('.cover-title-glyph').first()).toHaveCSS('opacity', '1');
+    await expect(page.locator('.cover-writing-invitation')).toHaveCSS('opacity', '1');
+  } finally {
+    release();
+  }
+});

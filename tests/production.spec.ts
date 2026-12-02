@@ -112,7 +112,7 @@ test('正式构建在仓库子路径中展示原设计壁纸页，嵌入游戏�
   expect(failures).toEqual([]);
 });
 
-test('无字首页无需执行JavaScript就能直接显示，书名不会提前露出', async ({ browser, baseURL }) => {
+test('未翻开 LOGO 首页无需执行 JavaScript 就能直接显示', async ({ browser, baseURL }) => {
   const context = await browser.newContext({
     javaScriptEnabled: false,
     viewport: { width: 390, height: 844 },
@@ -120,9 +120,10 @@ test('无字首页无需执行JavaScript就能直接显示，书名不会提前�
   const page = await context.newPage();
   const response = await page.goto(baseURL!);
   expect(response?.ok()).toBe(true);
-  await expect(page.locator('#startup-cover img')).toBeVisible();
+  await expect(page.locator('.startup-full')).toBeVisible();
+  await expect(page.locator('.startup-full')).toHaveAttribute('src', /homepage-logo.webp$/);
   const coverResponse = await context.request.get(
-    new URL('assets/screen/homepage-unlettered.webp', baseURL!).href,
+    new URL('assets/screen/homepage-logo.webp', baseURL!).href,
   );
   expect(coverResponse.ok()).toBe(true);
   expect((await coverResponse.body()).byteLength).toBeLessThan(300000);
@@ -137,9 +138,79 @@ test('无字首页无需执行JavaScript就能直接显示，书名不会提前�
     const pink = data[i] - data[i + 1] > 30 && data[i] - data[i + 2] > 20;
     if (blue || pink) ink++;
   }
-  expect(ink).toBeLessThan(5);
+  // 原 LOGO 页下沿有蓝色台标与粉色箭头，应直接显示而不是被无字封面替换。
+  expect(ink).toBeGreaterThan(100);
   await page.screenshot({ path: 'test-results/static-homepage.png' });
   await context.close();
+});
+
+test('构建版开场先翻 LOGO 页，再显现合影和文字，图层地址在子路径正确', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/screen/scene-edge.webp', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
+    await page.locator('.flip-engine[data-ready="true"]').waitFor();
+    await page.screenshot({ path: 'test-results/production-intro-logo.png' });
+    release();
+    await page.locator('#startup-cover.is-opening').waitFor();
+    const leaf = page.locator('.startup-leaf');
+    expect(
+      await leaf.evaluate((element) => {
+        const animations = element.getAnimations();
+        animations.forEach((animation) => {
+          animation.pause();
+          animation.currentTime = 350;
+        });
+        return animations.length;
+      }),
+    ).toBe(1);
+    await page.locator('.startup-face').evaluateAll(async (faces) => {
+      for (const face of faces) {
+        const url = getComputedStyle(face).backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1];
+        if (!url) throw new Error('翻页正反面缺少图片');
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+      }
+    });
+    await page.screenshot({ path: 'test-results/production-intro-page-turn.png' });
+    await leaf.evaluate((element) =>
+      element.getAnimations().forEach((animation) => animation.finish()),
+    );
+    await expect(page.locator('#startup-cover')).toHaveCount(0);
+    const cover = page.locator('.cover-writing');
+    await expect(cover).toHaveAttribute('data-artwork-ready', 'true');
+    for (const [time, name] of [
+      [0, 'blank'],
+      [1300, 'photo'],
+      [5000, 'complete'],
+    ] as const) {
+      await cover.evaluate((element, currentTime) => {
+        element.getAnimations({ subtree: true }).forEach((animation) => {
+          animation.pause();
+          animation.currentTime = currentTime;
+        });
+      }, time);
+      if (time === 1300) {
+        await expect(cover.locator('.cover-photo')).toHaveCSS('opacity', '1');
+        await expect(cover.locator('.cover-title-glyph').first()).toHaveCSS('opacity', '0');
+      }
+      await page.screenshot({ path: `test-results/production-intro-${name}.png` });
+    }
+    expect(errors).toEqual([]);
+  } finally {
+    release();
+  }
 });
 
 for (const viewport of [

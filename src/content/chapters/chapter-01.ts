@@ -61,28 +61,6 @@ const chapter: ChapterContent = {
     ],
     signature: '——鸥宝在汉中越冬的第1天',
   },
-  galleryExtras: [
-    {
-      src: asset('oubao.webp'),
-      alt: '鸥宝展开翅膀向新朋友打招呼',
-      caption: '你好呀，我是鸥宝。',
-    },
-    {
-      src: asset('family.webp'),
-      alt: '鸥宝和爸爸妈妈一家三口',
-      caption: '第一次和爸爸妈妈一起远行。',
-    },
-    {
-      src: asset('mother.webp'),
-      alt: '围着粉色围巾的鸥宝妈妈',
-      caption: '妈妈一路在前面照顾我。',
-    },
-    {
-      src: asset('father.webp'),
-      alt: '戴着墨镜、带着相机的鸥宝爸爸',
-      caption: '爸爸把旅途也认真记录下来。',
-    },
-  ],
   video: {
     title: '鸥宝的 Vlog',
     poster: asset('chapter-01/vlog-poster.webp'),

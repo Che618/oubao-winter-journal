@@ -4,6 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   createUnletteredCover,
+  createBareCover,
+  photoRect,
   titleRect,
   subtitleRect,
   invitationRect,
@@ -28,6 +30,15 @@ await sharp(footprint)
   .toFile(path.join(output, 'diary-footprint.webp'));
 
 const cover = path.join(root, 'public/assets/notebook-title.webp');
+await sharp(await createBareCover(root))
+  .resize({ width: 900 })
+  .webp({ quality: 90, effort: 6 })
+  .toFile(path.join(output, 'cover-paper.webp'));
+await sharp(await createUnletteredCover(root))
+  .extract(photoRect)
+  .resize({ width: 900 })
+  .webp({ quality: 93, effort: 6 })
+  .toFile(path.join(output, 'cover-photo.webp'));
 await sharp(await createUnletteredCover(root))
   .resize({ width: 900 })
   .webp({ quality: 90, effort: 6 })

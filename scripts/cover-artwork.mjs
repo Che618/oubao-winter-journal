@@ -6,12 +6,13 @@ export const coverPaper = { left: 136, top: 418, width: 1240, height: 1835 };
 export const titleRect = { left: 270, top: 1400, width: 760, height: 190 };
 export const subtitleRect = { left: 350, top: 1598, width: 590, height: 65 };
 export const invitationRect = { left: 400, top: 1670, width: 500, height: 80 };
+export const photoRect = { left: 40, top: 80, width: 1160, height: 1510 };
 
-export async function createUnletteredCover(root) {
+async function clearCoverAreas(root, rectangles) {
   const cover = path.join(root, 'public/assets/notebook-title.webp');
   const original = await sharp(cover).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const patches = await Promise.all(
-    [titleRect, subtitleRect, invitationRect].map(async (rect) => {
+    rectangles.map(async (rect) => {
       // Use this cover's own unruled lower margin, not a lined diary-page patch.
       const { data: texture } = await sharp(cover)
         .extract({ left: rect.left, top: 1750, width: rect.width, height: 80 })
@@ -68,3 +69,9 @@ export async function createUnletteredCover(root) {
   );
   return sharp(cover).composite(patches).png().toBuffer();
 }
+
+export const createUnletteredCover = (root) =>
+  clearCoverAreas(root, [titleRect, subtitleRect, invitationRect]);
+
+export const createBareCover = (root) =>
+  clearCoverAreas(root, [photoRect, subtitleRect, invitationRect]);

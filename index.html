@@ -7,16 +7,24 @@
     <meta name="description" content="跟着鸥宝翻开越冬日记，在汉江边，赴一场冬天的约定。" />
     <title>鸥宝越冬志 · 一江温暖，一冬相伴</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="preload" as="image" href="./assets/screen/homepage-unlettered.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="./assets/screen/homepage-logo.webp" fetchpriority="high" />
     <style>
       html,body{margin:0;background:#d4e9df}
-      #startup-cover{position:fixed;inset:0;overflow:hidden;z-index:1000;pointer-events:none;background:#d4e9df}
-      #startup-cover img{position:absolute;left:50%;top:50%;height:100svh;width:auto;max-width:none;transform:translate(-50%,-50%);aspect-ratio:1511/2845}
-      @media(max-width:600px){#startup-cover img{height:max(100svh,calc(100vw * 2845 / 1511))}}
+      #startup-cover{position:fixed;inset:0;overflow:hidden;z-index:1000;background:#d4e9df}
+      .startup-scene{position:absolute;left:50%;top:50%;height:100svh;aspect-ratio:1511/2845;transform:translate(-50%,-50%);perspective:1600px}
+      .startup-full{display:block;width:100%;height:100%;max-width:none}
+      .startup-leaf{display:none;position:absolute;left:calc(136 / 1511 * 100%);top:calc(418 / 2845 * 100%);width:calc(1240 / 1511 * 100%);height:calc(1835 / 2845 * 100%);transform-origin:left center;transform-style:preserve-3d}
+      .startup-face{position:absolute;inset:0;background-size:100% 100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+      .startup-front{background-image:url('./assets/screen/notebook-logo.webp')}
+      .startup-back{background-image:linear-gradient(90deg,#84633b22,transparent 24%),url('./assets/chapter-01/cover-paper.webp');transform:rotateY(180deg)}
+      #startup-cover.is-opening{background:transparent}
+      #startup-cover.is-opening .startup-full{visibility:hidden}
+      #startup-cover.is-opening .startup-leaf{display:block}
+      @media(max-width:600px){.startup-scene{height:max(100svh,calc(100vw * 2845 / 1511))}}
     </style>
   </head>
   <body>
-    <div id="startup-cover" aria-hidden="true"><img src="./assets/screen/homepage-unlettered.webp" alt="" fetchpriority="high" decoding="async" width="1511" height="2845" /></div>
+    <div id="startup-cover" aria-hidden="true"><div class="startup-scene"><img class="startup-full" src="./assets/screen/homepage-logo.webp" alt="" fetchpriority="high" decoding="async" width="1209" height="2276" /><div class="startup-leaf"><div class="startup-face startup-front"></div><div class="startup-face startup-back"></div></div></div></div>
     <div id="root"></div>
     <script type="module" src="/src/bootstrap.ts"></script>
   </body>

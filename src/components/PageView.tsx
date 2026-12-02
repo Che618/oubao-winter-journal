@@ -51,15 +51,17 @@ function LazyImage({ src, alt, className = '' }: { src: string; alt: string; cla
 function CoverLettering() {
   const host = useRef<HTMLDivElement>(null);
   const sources = [
-    asset('chapter-01/cover-unlettered.webp'),
+    asset('chapter-01/cover-paper.webp'),
     asset('chapter-01/cover-writing-subtitle.webp'),
     asset('chapter-01/cover-writing-invitation.webp'),
+    asset('chapter-01/cover-photo.webp'),
     ...coverTitleGlyphs.map((glyph) => asset(glyph.src)),
   ];
   const ready = useArtworkPlayback(host, sources, { waitForStartup: true });
   return (
     <div ref={host} className="cover-writing" data-artwork-ready={ready} aria-hidden="true">
       <LazyImage src={sources[0]} alt="" className="cover-writing-base" />
+      <LazyImage src={sources[3]} alt="" className="cover-photo" />
       <div className="cover-writing-title">
         {coverTitleGlyphs.map((glyph, index) => (
           <img
