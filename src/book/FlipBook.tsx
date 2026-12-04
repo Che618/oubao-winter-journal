@@ -113,19 +113,29 @@ export const FlipBook = forwardRef<BookHandle, Props>(function FlipBook(props, r
     let initialized = false;
     let activeIndex = -1;
     let motionReadyIndex = -1;
+    const preloaded = new Set<number>();
     const preloadImages = (index: number) => {
+      // Release distant photo pages before entering the game; retain just the current page and neighbors.
+      for (const previous of preloaded) {
+        if (Math.abs(previous - index) <= 1) continue;
+        const node = nodes[previous];
+        node.classList.remove('is-preloaded');
+        node.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((image) => {
+          image.removeAttribute('src');
+        });
+        preloaded.delete(previous);
+      }
       for (const neighbor of [index - 1, index, index + 1]) {
         const node = nodes[neighbor];
         if (!node) continue;
+        if (preloaded.has(neighbor)) continue;
+        preloaded.add(neighbor);
         node.classList.add('is-preloaded');
         node.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((img) => {
           if (!img.src) img.src = img.dataset.src!;
         });
         node.querySelectorAll<HTMLVideoElement>('video[data-poster]').forEach((video) => {
           if (!video.poster) video.poster = video.dataset.poster!;
-        });
-        node.querySelectorAll<HTMLImageElement>('.diary-art-image[data-src]').forEach((image) => {
-          if (!image.src) image.src = image.dataset.src!;
         });
       }
     };

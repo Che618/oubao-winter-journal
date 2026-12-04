@@ -13,7 +13,7 @@
       #startup-cover{position:fixed;inset:0;overflow:hidden;z-index:1000;background:#d4e9df}
       .startup-scene{position:absolute;left:50%;top:50%;height:100svh;aspect-ratio:1511/2845;transform:translate(-50%,-50%);perspective:1600px}
       .startup-full{display:block;width:100%;height:100%;max-width:none}
-      .startup-leaf{display:none;position:absolute;left:calc(136 / 1511 * 100%);top:calc(418 / 2845 * 100%);width:calc(1240 / 1511 * 100%);height:calc(1835 / 2845 * 100%);transform-origin:left center;transform-style:preserve-3d}
+      .startup-leaf{display:none;position:absolute;left:calc(136 / 1511 * 100%);top:calc(418 / 2845 * 100%);width:calc(1240 / 1511 * 100%);height:calc(1835 / 2845 * 100%);transform-origin:left center;transform-style:preserve-3d;will-change:transform,opacity;box-shadow:4px 6px 16px #2b382432}
       .startup-face{position:absolute;inset:0;background-size:100% 100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
       .startup-front{background-image:url('./assets/screen/notebook-logo.webp')}
       .startup-back{background-image:linear-gradient(90deg,#84633b22,transparent 24%),url('./assets/chapter-01/cover-paper.webp');transform:rotateY(180deg)}

@@ -12,11 +12,11 @@
   <title>鸥宝的汉中暖冬手账</title>
   <link rel="icon" href="assets/oubao.webp" type="image/webp">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="responsive.css">
+  <link rel="stylesheet" href="responsive.css?v=performance-20261204">
   <link rel="stylesheet" href="gallery.css">
   <script defer src="assets/qrcode.min.js"></script>
   <script defer src="assets/gallery/artwork.js"></script>
-  <script defer src="app.js?v=gallery-20261202"></script>
+  <script defer src="app.js?v=performance-20261204"></script>
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true">
@@ -73,7 +73,7 @@
 
       <section id="cover" class="screen cover-screen" aria-label="封面">
         <div class="cover-artwork">
-        <img src="assets/cover.webp" alt="鸥宝的汉中暖冬手账，3000公里的生态赴约" class="cover-image">
+        <img src="assets/cover.webp" alt="鸥宝的汉中暖冬手账，3000公里的生态赴约" class="cover-image" fetchpriority="high" decoding="async">
         <h1 class="sr-only">鸥宝的汉中暖冬手账</h1>
         <button id="startBtn" class="cover-hotspot" aria-label="开启寻冬之旅">开启寻冬之旅</button>
         </div>
@@ -87,15 +87,15 @@
           <div class="date-sticker">11月 · 西伯利亚贝加尔湖畔</div>
           <div class="thermometer" aria-label="零下二十八摄氏度"><i></i><strong>-28℃</strong></div>
           <div id="departureBirdWrap" class="departure-bird-wrap">
-            <img src="assets/oubao-scarf.webp" alt="戴着正确红围巾、准备出发的鸥宝" class="departure-bird">
+            <img src="assets/oubao-scarf.webp" alt="戴着正确红围巾、准备出发的鸥宝" class="departure-bird" loading="lazy" decoding="async">
             <div class="ice-lake"></div>
           </div>
           <div id="departureSpeech" class="speech-bubble cold-bubble">阿嚏——！这哪是湖面，这是巨型溜冰场吧！再不走，本鸥就要变成“速冻白汤圆”了！</div>
 
           <div id="familyChat" class="family-chat">
             <div class="family-title"><span>家庭群 · 越冬叮嘱</span><i>3人在线</i></div>
-            <div class="family-row"><img src="assets/dad.webp" alt="鸥爸"><div><strong>鸥爸</strong><p>水温、食物、环境，都要按五星级标准验货。</p></div></div>
-            <div class="family-row"><img src="assets/mom.webp" alt="鸥妈"><div><strong>鸥妈</strong><p>围巾戴好！到了暖和地方，记得给我们报平安。</p></div></div>
+            <div class="family-row"><img src="assets/dad.webp" alt="鸥爸" loading="lazy" decoding="async"><div><strong>鸥爸</strong><p>水温、食物、环境，都要按五星级标准验货。</p></div></div>
+            <div class="family-row"><img src="assets/mom.webp" alt="鸥妈" loading="lazy" decoding="async"><div><strong>鸥妈</strong><p>围巾戴好！到了暖和地方，记得给我们报平安。</p></div></div>
           </div>
 
           <div id="departureIntroActions" class="bottom-actions">
@@ -129,7 +129,7 @@
           <div class="intro-card sticky-note">
             <span class="chapter-kicker"><span>小游戏 ①</span>25秒轻跑酷</span>
             <h2>鸥宝历险记<br><em>寻暖穿云</em></h2>
-            <div class="game-demo flight-demo" aria-hidden="true"><img class="demo-weather-sun" src="assets/flight/sun.webp" alt=""><img class="demo-oubao" src="assets/oubao.webp" alt=""><img class="demo-weather-rain" src="assets/flight/rain.webp" alt=""></div>
+            <div class="game-demo flight-demo" aria-hidden="true"><img class="demo-weather-sun" src="assets/flight/sun.webp" alt="" loading="lazy" decoding="async"><img class="demo-oubao" src="assets/oubao.webp" alt="" loading="lazy" decoding="async"><img class="demo-weather-rain" src="assets/flight/rain.webp" alt="" loading="lazy" decoding="async"></div>
             <p>前方冷空气预警！左右滑动屏幕，躲避下雨寒流和风雪寒流、接住太阳暖流，飞越秦岭！</p>
             <div class="legend"><span><i class="warm-dot"></i>太阳暖流：+1 加速</span><span><i class="cold-dot"></i>风雨雪云：减速</span></div>
             <button id="startFlightBtn" class="primary-btn">全速出发<svg><use href="#i-arrow-right"></use></svg></button>
@@ -139,7 +139,7 @@
       </section>
 
       <section id="map" class="screen map-screen">
-        <div class="map-background"><img src="assets/mountain.webp" alt="汉中秦岭与汉江山水"></div>
+        <div class="map-background"><img src="assets/mountain.webp" alt="汉中秦岭与汉江山水" loading="lazy" decoding="async"></div>
         <div class="map-scroll">
           <div class="map-heading">
             <span class="chapter-kicker"><span>第三幕</span>自由探索</span>
@@ -153,17 +153,17 @@
           </div>
           <div class="landmarks">
             <button class="landmark" data-destination="game2">
-              <span class="landmark-photo"><img src="assets/fish.webp" alt="鸥宝在汉江捕鱼"><i class="pulse-dot"></i></span>
+              <span class="landmark-photo"><img src="assets/fish.webp" alt="鸥宝在汉江捕鱼" loading="lazy" decoding="async"><i class="pulse-dot"></i></span>
               <span class="landmark-copy"><small>清波觅食区 · 小游戏②</small><strong>汉江干饭王</strong><em>点中小鱼小虾，避开高盐零食与垃圾</em><b data-status="food">未探索</b></span>
               <svg><use href="#i-arrow-right"></use></svg>
             </button>
             <button class="landmark" data-destination="quiz">
-              <span class="landmark-photo"><img src="assets/ibis-branch.webp" alt="鸥宝与朱鹮在芦苇荡"><i class="pulse-dot"></i></span>
+              <span class="landmark-photo"><img src="assets/ibis-branch.webp" alt="鸥宝与朱鹮在芦苇荡" loading="lazy" decoding="async"><i class="pulse-dot"></i></span>
               <span class="landmark-copy"><small>芦苇生态秘境 · 小游戏③</small><strong>生态大侦探</strong><em>寻找闪光爪印，破解三个生态秘密</em><b data-status="guard">未探索</b></span>
               <svg><use href="#i-arrow-right"></use></svg>
             </button>
             <button class="landmark" data-destination="sunset">
-              <span class="landmark-photo"><img src="assets/sunset-bridge.webp" alt="鸥宝在汉中江边看落日"><i class="pulse-dot"></i></span>
+              <span class="landmark-photo"><img src="assets/sunset-bridge.webp" alt="鸥宝在汉中江边看落日" loading="lazy" decoding="async"><i class="pulse-dot"></i></span>
               <span class="landmark-copy"><small>落日观鸥栈道 · 治愈彩蛋</small><strong>橘子海落日</strong><em>点击聆听汉江傍晚的流水与晚风</em><b>白噪音</b></span>
               <svg><use href="#i-arrow-right"></use></svg>
             </button>
@@ -184,7 +184,7 @@
           <div class="intro-card sticky-note">
             <span class="chapter-kicker"><span>小游戏 ②</span>30秒点击挑战</span>
             <h2>汉江干饭王<br><em>健康投喂大作战</em></h2>
-            <div class="feeding-preview"><img src="assets/feeding/fish.webp" alt="汉江里的小鱼插画"></div>
+            <div class="feeding-preview"><img src="assets/feeding/fish.webp" alt="汉江里的小鱼插画" loading="lazy" decoding="async"></div>
             <p>汉江开饭啦！小鱼、小虾、面包屑会从水面抛起来，看准了直接点；辣条、薯片、塑料袋和石头千万别碰。</p>
             <div class="legend"><span><i class="good-dot"></i>小鱼 · 小虾 · 面包屑 +1</span><span><i class="bad-dot"></i>辣条 · 薯片 · 塑料袋 · 石头 −1</span></div>
             <button id="startFeedingBtn" class="primary-btn">开炫！<svg><use href="#i-arrow-right"></use></svg></button>
@@ -205,7 +205,7 @@
       </section>
 
       <section id="sunset" class="screen sunset-screen">
-        <img src="assets/sunset-bridge.webp" alt="鸥宝戴着墨镜在汉江边看橘子海落日" class="sunset-image">
+        <img src="assets/sunset-bridge.webp" alt="鸥宝戴着墨镜在汉江边看橘子海落日" class="sunset-image" loading="lazy" decoding="async">
         <div class="sunset-shade"></div>
         <div class="sunset-content">
           <span class="chapter-kicker light"><span>彩蛋地标</span>落日观鸥栈道</span>

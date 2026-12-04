@@ -134,10 +134,16 @@ for (const input of ['touch', 'mouse'] as const) {
       const draw = CanvasRenderingContext2D.prototype.drawImage;
       CanvasRenderingContext2D.prototype.drawImage = function (...args: Parameters<typeof draw>) {
         const image = args[0];
-        if (image instanceof HTMLImageElement && image.src.endsWith('/assets/oubao.webp')) {
+        const sprite =
+          image instanceof HTMLImageElement
+            ? image.src
+            : image instanceof HTMLCanvasElement
+              ? image.dataset.sprite
+              : undefined;
+        if (this.canvas.id === 'flightCanvas' && sprite?.endsWith('/assets/oubao.webp')) {
           const matrix = this.getTransform();
           (window as typeof window & { birdX?: number }).birdX =
-            matrix.e / Math.min(2, devicePixelRatio || 1);
+            matrix.e / Number(this.canvas.dataset.renderScale || 1);
         }
         return draw.apply(this, args);
       };
@@ -188,7 +194,8 @@ for (const input of ['touch', 'mouse'] as const) {
       .poll(() =>
         canvas.evaluate((el) =>
           Math.abs(
-            (el as HTMLCanvasElement).width / Math.min(2, devicePixelRatio || 1) -
+            (el as HTMLCanvasElement).width /
+              Number((el as HTMLCanvasElement).dataset.renderScale || 1) -
               el.getBoundingClientRect().width,
           ),
         ),
@@ -221,7 +228,8 @@ for (const input of ['touch', 'mouse'] as const) {
       .poll(() =>
         feeding.evaluate((el) =>
           Math.abs(
-            (el as HTMLCanvasElement).height / Math.min(2, devicePixelRatio || 1) -
+            (el as HTMLCanvasElement).height /
+              Number((el as HTMLCanvasElement).dataset.renderScale || 1) -
               el.getBoundingClientRect().height,
           ),
         ),

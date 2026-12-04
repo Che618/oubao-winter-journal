@@ -181,7 +181,7 @@ const chapter: ChapterContent = {
     },
   },
   game: {
-    src: asset('game/oubao-hanzhong/index.html?v=gallery-20261202'),
+    src: asset('game/oubao-hanzhong/index.html?v=performance-20261204'),
     title: '鸥宝的汉中暖冬手账互动游戏',
   },
   album: [

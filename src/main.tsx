@@ -75,25 +75,21 @@ if (startup) {
               {
                 transform: 'rotateY(0deg)',
                 opacity: 1,
-                boxShadow: '-2px 5px 12px #2b38242a',
                 offset: 0,
               },
               {
                 transform: 'rotateY(-72deg)',
                 opacity: 1,
-                boxShadow: '16px 12px 28px #2b382440',
                 offset: 0.48,
               },
               {
                 transform: 'rotateY(-150deg)',
                 opacity: 1,
-                boxShadow: '4px 4px 12px #2b382420',
                 offset: 0.85,
               },
               {
                 transform: 'rotateY(-178deg)',
                 opacity: 0,
-                boxShadow: '0 0 0 #2b382400',
                 offset: 1,
               },
             ],

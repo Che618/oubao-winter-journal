@@ -432,7 +432,7 @@
   background-size: 100% 100%;
 }
 .loading-page {
-  background-image: var(--cover-image);
+  background-image: var(--cover-paper);
   background-size: 100% 100%;
 }
 .page-contents.has-contents-design {

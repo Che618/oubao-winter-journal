@@ -92,6 +92,9 @@
   let toastTimer = 0;
   let audioContext = null;
   let posterRenderToken = 0;
+  let modalCleanup = null;
+  let posterQRCode = null;
+  const imageCache = new Map();
 
   /* Audio beds: global BGM + Hanjiang dusk white noise */
   const BGM_LEVEL = 0.8;
@@ -118,9 +121,6 @@
     wind: new Image(),
     rain: new Image()
   };
-  Object.entries(flightImages).forEach(([name, image]) => {
-    image.src = asset(`flight/${name}.webp`);
-  });
 
   const feedingImages = {
     bg: new Image(),
@@ -132,9 +132,92 @@
     plastic: new Image(),
     stone: new Image()
   };
-  Object.entries(feedingImages).forEach(([name, image]) => {
-    image.src = asset(`feeding/${name === "bg" ? "wetland-bg" : name}.webp`);
-  });
+  const spriteCache = new WeakMap();
+
+  // Scale and rasterize blurred shadows once, rather than processing the original PNGs every frame.
+  function drawSprite(ctx, image, width, color, blur, offsetY, flash = false) {
+    if (!image.complete || !image.naturalWidth) return;
+    const baseWidth = Math.ceil(width / 32) * 32;
+    const key = `${baseWidth}|${color}|${blur}|${offsetY}|${flash}`;
+    let variants = spriteCache.get(image);
+    if (!variants) { variants = new Map(); spriteCache.set(image, variants); }
+    let sprite = variants.get(key);
+    const padding = blur * 2 + offsetY;
+    const baseHeight = baseWidth * image.naturalHeight / image.naturalWidth;
+    if (!sprite) {
+      const scale = Math.min(2, window.devicePixelRatio || 1);
+      sprite = document.createElement("canvas");
+      sprite.dataset.sprite = image.src;
+      sprite.width = Math.ceil((baseWidth + padding * 2) * scale);
+      sprite.height = Math.ceil((baseHeight + padding * 2) * scale);
+      const paint = sprite.getContext("2d");
+      paint.scale(scale, scale);
+      paint.imageSmoothingQuality = "high";
+      if (flash) paint.filter = "saturate(.5) brightness(1.35)";
+      paint.shadowColor = color;
+      paint.shadowBlur = blur * scale;
+      paint.shadowOffsetY = offsetY * scale;
+      paint.drawImage(image, padding, padding, baseWidth, baseHeight);
+      variants.set(key, sprite);
+    }
+    const ratio = width / baseWidth;
+    ctx.drawImage(sprite, (-baseWidth / 2 - padding) * ratio, (-baseHeight / 2 - padding) * ratio,
+      (baseWidth + padding * 2) * ratio, (baseHeight + padding * 2) * ratio);
+  }
+
+  function prepareLevelImages(images, folder, button) {
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    const pending = Object.entries(images).map(([name, image]) => {
+      if (!image.src) image.src = asset(`${folder}/${name === "bg" ? "wetland-bg" : name}.webp`);
+      return image.decode().catch(() => {});
+    });
+    pending.push(birdImage.decode().catch(() => {}));
+    Promise.all(pending).then(() => {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    });
+  }
+
+  // A single loop per level, paused offscreen. Slow frames reduce draw frequency, not input handling.
+  function runGameLoop(step) {
+    let frame = 0;
+    let stopped = false;
+    let last = performance.now();
+    let lastDraw = 0;
+    let averageCost = 0;
+    let minimumInterval = 0;
+    const tick = (time) => {
+      frame = 0;
+      if (stopped || document.hidden) return;
+      if (time - lastDraw >= minimumInterval) {
+        const dt = Math.min(0.1, Math.max(0, (time - last) / 1000));
+        last = time;
+        lastDraw = time;
+        const started = performance.now();
+        const keepGoing = step(time, dt);
+        averageCost = averageCost * 0.9 + (performance.now() - started) * 0.1;
+        if (averageCost > 12) minimumInterval = 1000 / 30 - 1;
+        else if (averageCost < 7) minimumInterval = 0;
+        if (keepGoing === false) { stop(); return; }
+      }
+      if (!stopped) frame = requestAnimationFrame(tick);
+    };
+    const visibility = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      last = performance.now();
+      if (!stopped && !document.hidden) frame = requestAnimationFrame(tick);
+    };
+    function stop() {
+      stopped = true;
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", visibility);
+    }
+    document.addEventListener("visibilitychange", visibility);
+    if (!document.hidden) frame = requestAnimationFrame(tick);
+    return stop;
+  }
 
   function saveState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { /* Private browsing can disable storage. */ }
@@ -447,6 +530,7 @@
   }
 
   function showModal(html, options = {}) {
+    closeModal();
     const root = $("#modalRoot");
     const closable = options.closable !== false;
     root.innerHTML = `
@@ -461,10 +545,12 @@
       $(".modal-close", root).addEventListener("click", closeModal);
     }
     if (options.confetti) launchConfetti();
-    if (typeof options.onReady === "function") options.onReady($(".modal-panel", root));
+    if (typeof options.onReady === "function") modalCleanup = options.onReady($(".modal-panel", root)) || null;
   }
 
   function closeModal() {
+    if (modalCleanup) { modalCleanup(); modalCleanup = null; }
+    posterRenderToken++;
     const root = $("#modalRoot");
     root.classList.remove("open");
     root.innerHTML = "";
@@ -510,22 +596,19 @@
       $("#loadingBubble").textContent = messages[messageIndex];
     }, 850);
     const started = performance.now();
-    let finished = false;
     const timer = setInterval(() => {
-      const progress = Math.min(100, Math.round((performance.now() - started) / 19));
+      const progress = Math.min(92, Math.round((performance.now() - started) / 12));
       $("#loadingFill").style.width = `${progress}%`;
       $("#loadingPercent").textContent = `${progress}%`;
       $("#loadingPlane").style.left = `${progress}%`;
-      if (progress >= 100 && !finished) {
-        finished = true;
-        clearInterval(timer);
-        clearInterval(messageTimer);
-        setTimeout(() => go("cover"), 260);
-      }
-    }, 60);
-    ["oubao.webp", "dad.webp", "mom.webp", "mountain.webp", "fish.webp", "ibis-branch.webp", "group.webp", "sunset-bridge.webp", "humans.webp", "bridge-deck.webp"].forEach((name) => {
-      const image = new Image();
-      image.src = asset(name);
+    }, 100);
+    // Wait only for the actual first screen. Do not force a two-second animation or fetch every level.
+    Promise.all([$(".cover-image").decode().catch(() => {}), birdImage.decode().catch(() => {})]).then(() => {
+      clearInterval(timer);
+      clearInterval(messageTimer);
+      $("#loadingFill").style.width = "100%";
+      $("#loadingPercent").textContent = "100%";
+      requestAnimationFrame(() => go("cover"));
     });
   }
 
@@ -705,13 +788,17 @@
   /* Canvas helpers */
   function prepareCanvas(canvas) {
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const width = Math.max(1, rect.width);
     const height = Math.max(1, rect.height);
+    const mobile = matchMedia("(pointer: coarse)").matches || innerWidth <= 600;
+    const dpr = Math.min(mobile ? 1.5 : 2, window.devicePixelRatio || 1, Math.sqrt(1000000 / (width * height)));
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
+    canvas.dataset.renderScale = String(dpr);
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "medium";
     return { ctx, width, height };
   }
 
@@ -743,15 +830,10 @@
 
   function drawBird(ctx, x, y, width, rotation = 0, flash = false) {
     if (!birdImage.complete || !birdImage.naturalWidth) return;
-    const height = width * birdImage.naturalHeight / birdImage.naturalWidth;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rotation);
-    if (flash) ctx.filter = "saturate(.5) brightness(1.35)";
-    ctx.shadowColor = "rgba(33,47,51,.2)";
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 8;
-    ctx.drawImage(birdImage, -width / 2, -height / 2, width, height);
+    drawSprite(ctx, birdImage, width, "rgba(33,47,51,.2)", 12, 8, flash);
     ctx.restore();
   }
 
@@ -860,7 +942,6 @@
       return;
     }
     const width = item.type === "warm" ? 66 : (item.type === "cloud" ? 80 : 118);
-    const height = width * image.naturalHeight / image.naturalWidth;
     ctx.save();
     ctx.translate(item.x, item.y);
     if (item.type === "warm") {
@@ -875,10 +956,7 @@
     ctx.rotate(item.rotation + Math.sin(time * 0.003 + item.phase) * 0.06);
     const pulse = 1 + Math.sin(time * 0.004 + item.phase) * 0.035;
     ctx.scale(pulse, pulse);
-    ctx.shadowColor = item.type === "warm" ? "rgba(255,210,89,.36)" : "rgba(31,57,69,.2)";
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 4;
-    ctx.drawImage(image, -width / 2, -height / 2, width, height);
+    drawSprite(ctx, image, width, item.type === "warm" ? "rgba(255,210,89,.36)" : "rgba(31,57,69,.2)", 10, 4);
     ctx.restore();
   }
 
@@ -905,16 +983,23 @@
     $("#flightIntro").classList.remove("is-hidden");
     $("#flightHud").classList.add("is-hidden");
     $("#flightProgress").style.width = "0%";
+    prepareLevelImages(flightImages, "flight", $("#startFlightBtn"));
   }
 
   function startFlight() {
+    if (currentScreen !== "game1" || $("#flightIntro").classList.contains("is-hidden")) return;
     const canvas = $("#flightCanvas");
     $("#flightIntro").classList.add("is-hidden");
     $("#flightHud").classList.remove("is-hidden");
     let { ctx, width, height } = prepareCanvas(canvas);
     let running = true;
     let dragging = false;
-    let last = performance.now();
+    let stopLoop = () => {};
+    let pointerRect = canvas.getBoundingClientRect();
+    let hudUpdatedAt = -100;
+    let displayedScore = -1;
+    const scoreNode = $("#flightScore");
+    const progressNode = $("#flightProgress");
     let elapsed = 0;
     let spawnClock = 0;
     let score = 0;
@@ -923,7 +1008,6 @@
     let direction = 0;
     let items = [];
     let floaters = [];
-    let frame = 0;
     const keys = { left: false, right: false };
     const player = { x: width / 2, y: height - 105 };
     const duration = 25000;
@@ -933,6 +1017,7 @@
       const previousWidth = width;
       const previousHeight = height;
       ({ ctx, width, height } = prepareCanvas(canvas));
+      pointerRect = canvas.getBoundingClientRect();
       player.y = height - 105;
       player.x = Math.min(width - 45, Math.max(45, player.x * width / previousWidth));
       for (const item of [...items, ...floaters]) {
@@ -942,12 +1027,12 @@
     };
     const pointerMove = (event) => {
       if (!dragging) return;
-      const rect = canvas.getBoundingClientRect();
-      player.x = Math.min(width - 40, Math.max(40, event.clientX - rect.left));
+      player.x = Math.min(width - 40, Math.max(40, event.clientX - pointerRect.left));
     };
     const pointerDown = (event) => {
       if (!event.isPrimary || event.button !== 0) return;
       event.preventDefault();
+      pointerRect = canvas.getBoundingClientRect();
       dragging = true;
       canvas.setPointerCapture(event.pointerId);
       pointerMove(event);
@@ -974,7 +1059,7 @@
 
     const cleanup = () => {
       running = false;
-      cancelAnimationFrame(frame);
+      stopLoop();
       stopObserving();
       window.removeEventListener("blur", resetInput);
       window.removeEventListener("keydown", keyDown);
@@ -1039,14 +1124,17 @@
       items = items.filter((item) => !item.hit && item.y < height + 80);
       floaters.forEach((floater) => { floater.life -= dt * 0.85; });
       floaters = floaters.filter((floater) => floater.life > 0).slice(-24);
-      $("#flightScore").textContent = `☀ ${score}`;
+      if (displayedScore !== score) { displayedScore = score; scoreNode.textContent = `☀ ${score}`; }
       const progress = Math.min(1, elapsed / duration);
       const location = progress < 0.34 ? "西伯利亚 · 起飞" : (progress < 0.68 ? "冬日草原 · 向暖" : "秦岭 · 穿云");
       if (location !== lastLocation) {
         lastLocation = location;
         $("#flightLocation").textContent = location;
       }
-      $("#flightProgress").style.width = `${progress * 100}%`;
+      if (elapsed - hudUpdatedAt >= 100) {
+        hudUpdatedAt = elapsed;
+        progressNode.style.width = `${progress * 100}%`;
+      }
       if (elapsed >= duration) {
         cleanup();
         activeCleanup = null;
@@ -1056,8 +1144,6 @@
 
     function draw(time) {
       const progress = Math.min(1, elapsed / duration);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
       drawFlightBackdrop(ctx, width, height, progress);
       if (!flightImages.siberia.complete) {
         const fallback = ctx.createLinearGradient(0, 0, 0, height);
@@ -1130,15 +1216,12 @@
       ctx.fillText("左右滑动 · 躲开风雨雪 · 接住太阳暖流", width / 2, height - 20);
     }
 
-    function loop(time) {
-      if (!running) return;
-      const dt = Math.min(0.04, (time - last) / 1000 || 0);
-      last = time;
+    stopLoop = runGameLoop((time, dt) => {
+      if (!running) return false;
       update(dt);
-      draw(time);
-      if (running) frame = requestAnimationFrame(loop);
-    }
-    frame = requestAnimationFrame(loop);
+      if (running) draw(time);
+      return running;
+    });
   }
 
   function completeFlight(score) {
@@ -1166,6 +1249,7 @@
     $("#feedingProgress").style.width = "0%";
     $("#feedingValue").textContent = "0";
     $("#feedingTime").textContent = "30s";
+    prepareLevelImages(feedingImages, "feeding", $("#startFeedingBtn"));
   }
 
   const feedingKinds = {
@@ -1180,7 +1264,7 @@
   const feedingGoodPool = ["fish", "shrimp", "bread"];
   const feedingBadPool = ["spicy", "chips", "plastic", "stone"];
 
-  function drawFeedingBackdrop(ctx, width, height, time) {
+  function paintFeedingBackdrop(ctx, width, height) {
     const image = feedingImages.bg;
     const base = ctx.createLinearGradient(0, 0, 0, height);
     base.addColorStop(0, "#cfe6ec");
@@ -1203,6 +1287,21 @@
     bottom.addColorStop(1, "rgba(22,52,60,.36)");
     ctx.fillStyle = bottom;
     ctx.fillRect(0, height - 170, width, 170);
+  }
+
+  let feedingBackdrop = null;
+  function drawFeedingBackdrop(ctx, width, height, time) {
+    if (!feedingBackdrop || feedingBackdrop.width !== ctx.canvas.width || feedingBackdrop.height !== ctx.canvas.height || feedingBackdrop.cssWidth !== width || feedingBackdrop.cssHeight !== height) {
+      feedingBackdrop = document.createElement("canvas");
+      feedingBackdrop.cssWidth = width;
+      feedingBackdrop.cssHeight = height;
+      feedingBackdrop.width = ctx.canvas.width;
+      feedingBackdrop.height = ctx.canvas.height;
+      const paint = feedingBackdrop.getContext("2d", { alpha: false });
+      paint.scale(ctx.canvas.width / width, ctx.canvas.height / height);
+      paintFeedingBackdrop(paint, width, height);
+    }
+    ctx.drawImage(feedingBackdrop, 0, 0, width, height);
     ctx.strokeStyle = "rgba(255,255,255,.2)";
     ctx.lineWidth = 2;
     for (let i = 0; i < 4; i += 1) {
@@ -1218,24 +1317,27 @@
   function drawFoodSprite(ctx, item) {
     const image = feedingImages[item.kind];
     if (!image.complete || !image.naturalWidth) return;
-    const height = item.size * image.naturalHeight / image.naturalWidth;
     ctx.save();
     ctx.translate(item.x, item.y);
     ctx.rotate(item.rotation);
-    ctx.shadowColor = "rgba(26,50,56,.26)";
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 6;
-    ctx.drawImage(image, -item.size / 2, -height / 2, item.size, height);
+    drawSprite(ctx, image, item.size, "rgba(26,50,56,.26)", 12, 6);
     ctx.restore();
   }
 
   function startFeeding() {
+    if (currentScreen !== "game2" || $("#feedingIntro").classList.contains("is-hidden")) return;
     const canvas = $("#feedingCanvas");
     $("#feedingIntro").classList.add("is-hidden");
     $("#feedingHud").classList.remove("is-hidden");
     let { ctx, width, height } = prepareCanvas(canvas);
     let running = true;
-    let last = performance.now();
+    let stopLoop = () => {};
+    let hudUpdatedAt = -100;
+    let displayedScore = -1;
+    let displayedSeconds = -1;
+    const scoreNode = $("#feedingValue");
+    const progressNode = $("#feedingProgress");
+    const timeNode = $("#feedingTime");
     let elapsed = 0;
     let spawnClock = 0;
     let score = 0;
@@ -1245,7 +1347,6 @@
     let items = [];
     let floaters = [];
     let ripples = [];
-    let frame = 0;
     const duration = 30000;
 
     const resize = () => {
@@ -1261,7 +1362,7 @@
 
     const cleanup = () => {
       running = false;
-      cancelAnimationFrame(frame);
+      stopLoop();
       stopObserving();
       canvas.removeEventListener("pointerdown", tap);
     };
@@ -1359,9 +1460,13 @@
       ripples.forEach((ripple) => { ripple.life -= dt; });
       ripples = ripples.filter((ripple) => ripple.life > 0);
       bounce = Math.max(0, bounce - dt);
-      $("#feedingValue").textContent = score;
-      $("#feedingProgress").style.width = `${Math.min(100, elapsed / duration * 100)}%`;
-      $("#feedingTime").textContent = `${Math.max(0, Math.ceil((duration - elapsed) / 1000))}s`;
+      if (displayedScore !== score) { displayedScore = score; scoreNode.textContent = score; }
+      if (elapsed - hudUpdatedAt >= 100) {
+        hudUpdatedAt = elapsed;
+        progressNode.style.width = `${Math.min(100, elapsed / duration * 100)}%`;
+      }
+      const seconds = Math.max(0, Math.ceil((duration - elapsed) / 1000));
+      if (displayedSeconds !== seconds) { displayedSeconds = seconds; timeNode.textContent = `${seconds}s`; }
       if (elapsed >= duration) {
         cleanup();
         activeCleanup = null;
@@ -1427,15 +1532,12 @@
       ctx.fillText("点击抛起的食物 · 鲜味 +1 · 垃圾 −1", width / 2, height - 20);
     }
 
-    function loop(time) {
-      if (!running) return;
-      const dt = Math.min(0.04, (time - last) / 1000 || 0);
-      last = time;
+    stopLoop = runGameLoop((time, dt) => {
+      if (!running) return false;
       update(dt);
-      draw(time);
-      if (running) frame = requestAnimationFrame(loop);
-    }
-    frame = requestAnimationFrame(loop);
+      if (running) draw(time);
+      return running;
+    });
   }
 
   function completeFeeding({ score, goodHits, badHits }) {
@@ -1666,34 +1768,51 @@
     saveState();
     const item = wallpapers[index];
     const root = $("#modalRoot");
-    root.innerHTML = `
+    if (!$(".wallpaper-preview", root)) {
+      closeModal();
+      root.innerHTML = `
       <div class="modal-backdrop"></div>
       <div class="wallpaper-preview" role="dialog" aria-modal="true" aria-label="壁纸预览">
         <button class="modal-close" aria-label="关闭"><svg><use href="#i-close"></use></svg></button>
-        <img src="${asset(`wallpapers/${item.file}`)}" alt="${item.title}">
-        <p>${item.title}</p>
+        <img decoding="async" width="${item.width}" height="${item.height}" alt="${item.title}">
+        <p class="wallpaper-preview-title"></p>
         <nav class="wallpaper-preview-nav" aria-label="切换壁纸">
           <button class="round-btn" data-preview-previous aria-label="上一张壁纸"><svg><use href="#i-arrow-left"></use></svg></button>
-          <span aria-live="polite">${index + 1} / ${wallpapers.length}</span>
+          <span aria-live="polite"></span>
           <button class="round-btn" data-preview-next aria-label="下一张壁纸"><svg><use href="#i-arrow-right"></use></svg></button>
         </nav>
         <p class="wallpaper-save-hint">手机长按图片保存，也可点击下方按钮下载</p>
-        <a class="primary-btn" href="${asset(`wallpapers/${item.file}`)}" download="${item.download}"><svg><use href="#i-download"></use></svg>下载这张高清壁纸</a>
+        <a class="primary-btn"><svg><use href="#i-download"></use></svg>下载这张高清壁纸</a>
       </div>`;
-    root.classList.add("open");
-    $(".modal-backdrop", root).addEventListener("click", closeModal);
-    $(".modal-close", root).addEventListener("click", closeModal);
-    $("[data-preview-previous]", root).addEventListener("click", () => previewWallpaper((index + wallpapers.length - 1) % wallpapers.length));
-    $("[data-preview-next]", root).addEventListener("click", () => previewWallpaper((index + 1) % wallpapers.length));
+      root.classList.add("open");
+      $(".modal-backdrop", root).addEventListener("click", closeModal);
+      $(".modal-close", root).addEventListener("click", closeModal);
+      $("[data-preview-previous]", root).addEventListener("click", () => previewWallpaper((state.selectedWallpaper + wallpapers.length - 1) % wallpapers.length));
+      $("[data-preview-next]", root).addEventListener("click", () => previewWallpaper((state.selectedWallpaper + 1) % wallpapers.length));
+    }
+    const image = $(".wallpaper-preview > img", root);
+    image.src = asset(`wallpapers/${item.file}`);
+    image.alt = item.title;
+    image.width = item.width;
+    image.height = item.height;
+    $(".wallpaper-preview-title", root).textContent = item.title;
+    $(".wallpaper-preview-nav span", root).textContent = `${index + 1} / ${wallpapers.length}`;
+    const download = $(".wallpaper-preview .primary-btn", root);
+    download.href = image.src;
+    download.download = item.download;
   }
 
   function loadImage(src) {
-    return new Promise((resolve, reject) => {
+    if (imageCache.has(src)) return imageCache.get(src);
+    const pending = new Promise((resolve, reject) => {
       const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = reject;
+      image.decoding = "async";
+      image.onload = () => image.decode().catch(() => {}).then(() => resolve(image));
+      image.onerror = () => { imageCache.delete(src); reject(new Error("Image unavailable")); };
       image.src = src;
     });
+    imageCache.set(src, pending);
+    return pending;
   }
 
   function drawImageCover(ctx, image, x, y, width, height) {
@@ -1792,11 +1911,17 @@
       ctx.restore();
     });
     const qrText = location.protocol.startsWith("http") ? `${location.href.split("#")[0]}#gallery` : "鸥宝的汉中暖冬手账：3000公里的生态赴约，来天汉湿地找我玩！";
-    drawQRCode(ctx, qrText, 535, 1000, 135);
+    if (!posterQRCode) {
+      posterQRCode = document.createElement("canvas");
+      posterQRCode.width = posterQRCode.height = 149;
+      drawQRCode(posterQRCode.getContext("2d"), qrText, 7, 7, 135);
+    }
+    ctx.drawImage(posterQRCode, 528, 993);
     ctx.fillStyle = "#765b45"; ctx.textAlign = "center"; ctx.font = '16px "Microsoft YaHei", sans-serif';
     ctx.fillText("扫一下，来汉中找我玩", 602, 1150);
     ctx.textAlign = "left"; ctx.fillStyle = "rgba(255,250,236,.85)"; ctx.font = '18px "Microsoft YaHei", sans-serif';
     ctx.fillText("长按保存海报，邀请好友一起云护鸥", 45, 754);
+    return { token, name };
   }
 
   function openPoster() {
@@ -1804,32 +1929,70 @@
       <h2>生成我的护鸥明信片</h2>
       <div class="nickname-field"><label for="nicknameInput">你的昵称</label><input id="nicknameInput" maxlength="12" value="${state.nickname.replace(/[<>&"]/g, "")}" autocomplete="off"></div>
       <canvas id="posterCanvas" width="750" height="1200" aria-label="专属汉中护鸥明信片"></canvas>
+      <img id="posterImage" alt="专属汉中护鸥明信片，可长按保存" hidden decoding="async">
       <p class="poster-hint">当前选用：${wallpapers[state.selectedWallpaper].label} · 昵称会生成专属打卡编号</p>
-      <div class="modal-actions"><button id="downloadPosterBtn" class="primary-btn"><svg><use href="#i-download"></use></svg>保存我的明信片</button></div>`, {
+      <div class="modal-actions"><a id="downloadPosterBtn" class="primary-btn" role="button" aria-disabled="true" aria-busy="true"><svg><use href="#i-download"></use></svg><span data-save-label>正在生成明信片…</span></a></div>
+      <p class="poster-hint">也可长按上方明信片图片保存到相册。</p>`, {
       panelClass: "poster-panel",
       label: "专属护鸥明信片",
       onReady(panel) {
         let debounce = 0;
+        let disposed = false;
+        let objectURL = "";
+        let downloaded = false;
+        const button = $("#downloadPosterBtn", panel);
+        const canvas = $("#posterCanvas", panel);
+        const image = $("#posterImage", panel);
+        const releaseURL = () => {
+          if (!objectURL) return;
+          const previous = objectURL;
+          if (downloaded) setTimeout(() => URL.revokeObjectURL(previous), 60000);
+          else URL.revokeObjectURL(previous);
+          objectURL = "";
+          downloaded = false;
+        };
+        const prepare = async () => {
+          const result = await generatePoster();
+          if (!result || disposed || result.token !== posterRenderToken) return;
+          canvas.toBlob((blob) => {
+            if (!blob || disposed || result.token !== posterRenderToken) return;
+            releaseURL();
+            objectURL = URL.createObjectURL(blob);
+            image.src = objectURL;
+            image.hidden = false;
+            canvas.hidden = true;
+            button.href = objectURL;
+            button.download = `${result.name}-汉中护鸥明信片.png`;
+            button.setAttribute("aria-disabled", "false");
+            button.removeAttribute("aria-busy");
+            $("[data-save-label]", button).textContent = "保存我的明信片";
+          }, "image/png");
+        };
         $("#nicknameInput", panel).addEventListener("input", () => {
           clearTimeout(debounce);
-          debounce = setTimeout(generatePoster, 260);
+          posterRenderToken++;
+          button.removeAttribute("href");
+          button.setAttribute("aria-disabled", "true");
+          button.setAttribute("aria-busy", "true");
+          $("[data-save-label]", button).textContent = "正在更新明信片…";
+          debounce = setTimeout(prepare, 280);
         });
-        $("#downloadPosterBtn", panel).addEventListener("click", () => {
-          const canvas = $("#posterCanvas");
-          canvas.toBlob((blob) => {
-            if (!blob) { toast("海报还在绘制，请稍后再试"); return; }
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = `${state.nickname}-汉中护鸥明信片.png`;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1200);
-            toast("明信片已生成，快邀请好友一起云护鸥吧");
-          }, "image/png");
+        button.addEventListener("click", (event) => {
+          if (button.getAttribute("aria-disabled") === "true") {
+            event.preventDefault();
+            toast("明信片正在生成，请稍候；准备好后可以直接下载或长按保存");
+            return;
+          }
+          // Keep the browser's download in this tap; PNG encoding has already finished.
+          downloaded = true;
+          toast("如未弹出下载，请长按明信片图片保存到相册");
         });
-        generatePoster();
+        void prepare();
+        return () => {
+          disposed = true;
+          clearTimeout(debounce);
+          releaseURL();
+        };
       }
     });
   }
