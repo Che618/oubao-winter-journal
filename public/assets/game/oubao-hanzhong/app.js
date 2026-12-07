@@ -23,7 +23,7 @@
     {
       title: "晨雾中的天汉湿地",
       subtitle: "线索 1 · 外观科普",
-      image: "mountain.webp",
+      image: "quiz/clue-1.webp",
       question: "为什么冬天在汉中看到的红嘴鸥，大多是“小白头”而不是黑头？",
       options: ["冬季换上素雅冬羽，只留下耳斑", "被汉中的白雪染白了", "戴了一顶白色保暖帽"],
       answer: 0,
@@ -33,7 +33,7 @@
     {
       title: "芦苇荡的一江清水",
       subtitle: "线索 2 · 水质亮点",
-      image: "ibis-branch.webp",
+      image: "quiz/clue-2.webp",
       question: "鸥宝超爱喝汉江水，因为汉中是哪项国家级工程的重要水源涵养地？",
       options: ["西气东输工程", "南水北调东线工程", "南水北调中线工程"],
       answer: 2,
@@ -43,7 +43,7 @@
     {
       title: "汉江大桥旁的顶流邻居",
       subtitle: "线索 3 · 栖息环境",
-      image: "bridge-deck.webp",
+      image: "quiz/clue-3.webp",
       question: "在汉中湿地越冬，鸥宝最引以为傲的“国宝级”邻居是谁？",
       options: ["大熊猫", "朱鹮", "金丝猴"],
       answer: 1,
@@ -53,9 +53,9 @@
   ];
 
   const reportData = [
-    { className: "climate", image: "sunset-bridge.webp", type: "卡 1 · 气候篇", title: "暖冬指数", text: "秦岭挡寒风，晒太阳不用穿秋裤！北纬 33° 的冬天，温润得刚刚好。" },
-    { className: "water", image: "fish.webp", type: "卡 2 · 水质篇", title: "生态指数", text: "汉江源头活水，鱼虾管够，生态绝绝子！清波之下，是完整而富饶的湿地食物链。" },
-    { className: "people", image: "humans.webp", type: "卡 3 · 人文篇", title: "友好指数", text: "不惊扰、懂投喂，汉中老铁处得像亲戚！温柔的观鸥距离，是这座城市最暖的风景。" }
+    { className: "climate", image: "report/card-1.webp", type: "卡 1 · 气候篇", title: "暖冬指数", text: "秦岭挡寒风，晒太阳不用穿秋裤！北纬 33° 的冬天，温润得刚刚好。" },
+    { className: "water", image: "report/card-2.webp", type: "卡 2 · 水质篇", title: "生态指数", text: "汉江源头活水，鱼虾管够，生态绝绝子！清波之下，是完整而富饶的湿地食物链。" },
+    { className: "people", image: "report/card-3.webp", type: "卡 3 · 人文篇", title: "友好指数", text: "不惊扰、懂投喂，汉中老铁处得像亲戚！温柔的观鸥距离，是这座城市最暖的风景。" }
   ];
 
   const defaultState = {
@@ -1999,6 +1999,14 @@
 
   /* Global events */
   function initEvents() {
+    $("#coverBackBtn").classList.toggle("is-hidden", !embeddedInBook && !openedFromBook);
+    $("#coverBackBtn").addEventListener("click", () => {
+      if (embeddedInBook) {
+        window.parent.postMessage({ type: "oubao-game-exit" }, location.origin);
+      } else if (openedFromBook) {
+        history.back();
+      }
+    });
     $("#finishBookBtn").classList.toggle("is-hidden", !embeddedInBook && !openedFromBook);
     $("#finishBookBtn").addEventListener("click", finishJourney);
     $("#startBtn").addEventListener("click", startJourney);

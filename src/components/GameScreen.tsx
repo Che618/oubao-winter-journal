@@ -5,26 +5,28 @@ export function GameScreen({
   src,
   title,
   onComplete,
+  onExit,
 }: {
   src: string;
   title: string;
   onComplete: () => void;
+  onExit: () => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (
         event.origin !== window.location.origin ||
-        event.source !== frame.current?.contentWindow ||
-        event.data?.type !== 'oubao-game-complete'
+        event.source !== frame.current?.contentWindow
       )
         return;
-      onComplete();
+      if (event.data?.type === 'oubao-game-complete') onComplete();
+      if (event.data?.type === 'oubao-game-exit') onExit();
     };
     window.addEventListener('message', receive);
     frame.current?.focus();
     return () => window.removeEventListener('message', receive);
-  }, [onComplete]);
+  }, [onComplete, onExit]);
 
   return (
     <div className="game-screen-overlay" role="region" aria-label="汉中暖冬游戏全屏界面">

@@ -85,6 +85,10 @@ button {
   top: max(10px, var(--safe-top));
   right: max(10px, var(--safe-right));
 }
+.cover-back {
+  left: max(10px, var(--safe-left));
+  right: auto;
+}
 
 /* Short screens scroll from the top instead of centering inaccessible overflow. */
 .game-intro {

@@ -312,7 +312,7 @@ body.game-standalone .app {
 .quiz-photo-card:nth-child(odd) { transform: rotate(-1.1deg); }.quiz-photo-card:nth-child(even) { transform: rotate(.8deg); }
 .quiz-photo-frame { position: relative; height: 235px; overflow: hidden; background: #cadac7; }
 .quiz-photo-frame > img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.quiz-photo-card[data-index="0"] .quiz-photo-frame > img { object-position: center 48%; }.quiz-photo-card[data-index="1"] .quiz-photo-frame > img { object-position: center 58%; }.quiz-photo-card[data-index="2"] .quiz-photo-frame > img { object-position: center 61%; }
+.quiz-photo-card[data-index="0"] .quiz-photo-frame > img { object-position: center 68%; }.quiz-photo-card[data-index="1"] .quiz-photo-frame > img { object-position: center 58%; }.quiz-photo-card[data-index="2"] .quiz-photo-frame > img { object-position: center 61%; }
 .photo-caption { display: flex; justify-content: space-between; align-items: center; padding: 11px 5px 0; }
 .photo-caption strong { font-family: "STKaiti", "KaiTi", serif; font-size: 18px; }.photo-caption span { color: var(--ink-soft); font-size: 9px; }
 .photo-caption .solved-label { color: var(--green); font-weight: 700; }
@@ -359,7 +359,7 @@ body.game-standalone .app {
 .report-card { position: relative; margin: 8px auto 0; width: 100%; max-width: 370px; min-height: 440px; touch-action: pan-y; }
 .polaroid-report { height: 100%; padding: 13px 13px 20px; background: #fffcf3; border: 1px solid #d6c2a3; box-shadow: 0 12px 28px rgba(85,62,40,.15); transform: rotate(-.8deg); animation: card-turn .35s ease-out; }
 .polaroid-report img { width: 100%; height: 295px; object-fit: cover; }
-.polaroid-report.climate img { object-position: center 62%; }.polaroid-report.water img { object-position: center 70%; }.polaroid-report.people img { object-position: center 69%; }
+.polaroid-report.climate img { object-position: center 62%; }.polaroid-report.water img { object-position: center 55%; }.polaroid-report.people img { object-position: center 69%; }
 .polaroid-copy { padding: 13px 5px 0; }
 .polaroid-copy small { color: var(--green); font-size: 10px; letter-spacing: 1px; }
 .polaroid-copy h3 { margin: 4px 0 7px; font-family: "STKaiti", "KaiTi", serif; font-size: 24px; }

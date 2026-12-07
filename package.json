@@ -16,6 +16,8 @@
     "assets:contents": "node scripts/prepare-contents-assets.mjs",
     "assets:ending": "node scripts/prepare-ending-assets.mjs",
     "assets:wallpapers": "node scripts/prepare-wallpaper-assets.mjs",
+    "assets:quiz": "node scripts/prepare-quiz-assets.mjs",
+    "assets:report": "node scripts/prepare-report-assets.mjs",
     "vendor": "node scripts/prepare-page-flip.mjs",
     "test": "playwright test",
     "test:pages": "playwright test --config playwright.pages.config.ts",

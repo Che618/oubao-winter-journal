@@ -59,18 +59,42 @@ for (const viewport of [
       height: viewport.height,
     });
     await expect(game.locator('.cover-image')).toBeVisible();
+    const returnToDiary = game.getByRole('button', { name: '返回主页日记页' });
+    await expect(returnToDiary).toBeVisible();
+    const backBounds = await returnToDiary.boundingBox();
+    expect(backBounds?.width).toBeGreaterThanOrEqual(44);
+    expect(backBounds?.height).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: `test-results/game-full-cover-${viewport.width}.png` });
     await expect
       .poll(() =>
         page.locator('.background-music').evaluate((audio) => (audio as HTMLAudioElement).paused),
       )
       .toBe(true);
+    await page.evaluate(() => window.postMessage({ type: 'oubao-game-exit' }, location.origin));
+    await expect(page.locator('.app-shell')).toHaveAttribute('data-game-fullscreen', 'true');
+    await returnToDiary.click();
+    await expect(page.locator('.game-screen-overlay')).toHaveCount(0);
+    await expect(page.locator('.app-shell')).toHaveAttribute('data-game-fullscreen', 'false');
+    await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
+    await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+      'data-page-kind',
+      'diaryArt',
+    );
+    await expect(page.locator('.site-header')).toBeVisible();
+    await expect(page.locator('.reader-controls')).toBeVisible();
+    await expect
+      .poll(() =>
+        page.locator('.background-music').evaluate((audio) => !(audio as HTMLAudioElement).paused),
+      )
+      .toBe(true);
+    await openGame(page);
     await game.locator('body').evaluate(() => {
       Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: false });
       document.documentElement.requestFullscreen = () => Promise.reject(new Error('Unavailable'));
     });
     await game.locator('#startBtn').click();
     await expect(game.locator('#departure')).toHaveClass(/active/);
+    await expect(returnToDiary).toBeHidden();
     await expect(page).toHaveURL(/\/$/);
     await expect(game.locator('body')).toHaveAttribute('data-game-started', 'true');
     expect(await page.locator('.game-screen-overlay iframe').boundingBox()).toEqual({

@@ -249,6 +249,10 @@ export default function App() {
     const ending = pages.findIndex((page) => page.kind === 'letter');
     if (ending >= 0) book.current?.goTo(ending);
   }, [pages]);
+  const exitGame = useCallback(() => {
+    const diary = pages.findIndex((page) => page.kind === 'diaryArt' || page.kind === 'intro');
+    book.current?.goTo(Math.max(0, diary));
+  }, [pages]);
   const previousGamePage = useRef(false);
   useEffect(() => {
     const isGamePage = currentPage?.kind === 'game';
@@ -302,7 +306,12 @@ export default function App() {
         aria-hidden="true"
       />
       {currentPage?.kind === 'game' && (
-        <GameScreen src={currentPage.src} title={currentPage.title} onComplete={finishGame} />
+        <GameScreen
+          src={currentPage.src}
+          title={currentPage.title}
+          onComplete={finishGame}
+          onExit={exitGame}
+        />
       )}
       <div className="landscape-background" aria-hidden="true" />
       <header className="site-header">
