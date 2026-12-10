@@ -22,6 +22,11 @@ for (const viewport of [
     const ending = await openEnding(page);
     await expect(ending).toHaveAttribute('data-artwork-ready', 'true');
     await expect(ending.locator('.ending-art-layer')).toHaveCount(6);
+    // Font/layout completion can recreate the book after its first ready frame.
+    // Wait for the actual static presentation before taking one geometry snapshot.
+    for (const layer of await ending.locator('.ending-art-layer').all()) {
+      await expect(layer).toHaveCSS('opacity', '1');
+    }
     const layers = await ending.locator('.ending-art-layer').evaluateAll((images) =>
       images.map((image) => {
         const el = image as HTMLImageElement;
