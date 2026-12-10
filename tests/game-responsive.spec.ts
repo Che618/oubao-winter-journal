@@ -39,6 +39,13 @@ for (const viewport of [
       width: Math.min(viewport.width, 560),
       height: viewport.height,
     });
+    // Wait for the screen's entrance transform before measuring its final layout.
+    await expect
+      .poll(async () => {
+        const bounds = await page.locator('.cover-artwork').boundingBox();
+        return bounds!.y + bounds!.height;
+      })
+      .toBeLessThanOrEqual(viewport.height + 1);
     const cover = await page.locator('.cover-artwork').boundingBox();
     expect(cover!.width / cover!.height).toBeCloseTo(1072 / 1920, 3);
     expect(cover!.x).toBeGreaterThanOrEqual(0);

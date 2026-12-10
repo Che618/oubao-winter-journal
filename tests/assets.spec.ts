@@ -41,9 +41,7 @@ test('第一章素材来源清单完整，影像相簿仅保留18张实景照片
       // 最新要求将这几张独立角色图移出相簿，原素材及来源清单仍保留。
       continue;
     } else if (entry.asset === 'footprint.webp') {
-      expect(rendered, `未展示：${entry.source}`).toContain(
-        'assets/chapter-01/diary-footprint.webp',
-      );
+      expect(rendered, `未展示：${entry.source}`).toContain('assets/screen/diary-footprint.webp');
     } else if (entry.asset === 'notebook-title.webp') {
       expect(rendered, `未展示：${entry.source}`).toContain(
         'assets/chapter-01/cover-unlettered.webp',
@@ -84,9 +82,7 @@ test('场景背景保留原PNG像素，首页纸面来自指定的2号设计图'
     .raw()
     .toBuffer();
   expect(cover.equals(derivedCover)).toBe(true);
-  const diarySource = await sharp(
-    path.join('红嘴鸥第一章', '第一章 平面素材打包', '日记本设计素材', '欧宝日记（无脚印）.jpg'),
-  )
+  const diarySource = await sharp(path.join('红嘴鸥第一章', '图', 'image.png'))
     .ensureAlpha()
     .raw()
     .toBuffer();
@@ -96,7 +92,7 @@ test('场景背景保留原PNG像素，首页纸面来自指定的2号设计图'
     .toBuffer();
   expect(diarySource.equals(diaryDerived)).toBe(true);
   const paperSource = await sharp('public/assets/chapter-01/diary-base.webp')
-    .extract({ left: 74, top: 90, width: 671, height: 1008 })
+    .extract({ left: 111, top: 127, width: 1007, height: 1490 })
     .ensureAlpha()
     .raw()
     .toBuffer();
@@ -111,7 +107,7 @@ for (const viewport of [
   { width: 320, height: 568 },
   { width: 390, height: 844 },
 ]) {
-  test(`${viewport.width}px 首页直接用原封面，保留一张日记设计页和18张照片`, async ({ page }) => {
+  test(`${viewport.width}px 首页直接用原封面，保留两张日记设计页和18张照片`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/');
     await page.locator('.flip-engine[data-ready="true"]').waitFor();
@@ -134,7 +130,7 @@ for (const viewport of [
     const steps = page.locator(
       '.diary-footprints-overlay[data-diary-id="chapter-01-diary-art-1"] .diary-art-footprints img',
     );
-    await expect(steps).toHaveCount(10);
+    await expect(steps).toHaveCount(12);
     await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-paper.webp$/);
     const sceneRatio = await page.locator('.book-stage').evaluate((element) => {
       const rect = element.getBoundingClientRect();

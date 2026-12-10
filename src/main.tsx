@@ -43,6 +43,7 @@ if (startup) {
     observer.disconnect();
     Promise.all(
       [
+        'screen/homepage-logo.webp',
         'screen/notebook-scene.webp',
         'screen/notebook-logo.webp',
         'chapter-01/cover-paper.webp',

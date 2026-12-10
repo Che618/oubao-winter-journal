@@ -7,6 +7,17 @@ import { coverPaper, createUnletteredCover } from './cover-artwork.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const target = path.join(root, 'public/assets/screen');
 await mkdir(target, { recursive: true });
+// Preserve lossless masters while serving text artwork at a useful screen resolution.
+for (const name of ['diary-paper', 'diary-paper-2']) {
+  await sharp(path.join(root, `public/assets/chapter-01/${name}.webp`))
+    .resize({ width: 900, withoutEnlargement: true })
+    .webp({ quality: 92, effort: 6 })
+    .toFile(path.join(target, `${name}.webp`));
+}
+await sharp(path.join(root, 'public/assets/chapter-01/diary-footprint.webp'))
+  .resize({ width: 160 })
+  .webp({ lossless: true, effort: 6 })
+  .toFile(path.join(target, 'diary-footprint.webp'));
 // 首帧使用指定的未翻开 LOGO 原图，完整保留纸面和周围江景。
 await sharp(
   path.join(root, '红嘴鸥第一章/第一章 平面素材打包/日记本设计素材/1 未翻开LOGO页 设计 zsr.png'),

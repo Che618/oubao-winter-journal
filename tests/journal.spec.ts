@@ -83,7 +83,17 @@ test('按顺序翻开、滑动和返回；目录只开放已上线章节', async
   await page.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('全书目录');
   await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-page-id',
+    'chapter-01-diary-art-2',
+  );
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('影像日记');
+  await page.getByRole('button', { name: '上一页', exact: true }).click();
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-page-id',
+    'chapter-01-diary-art-2',
+  );
   await page.getByRole('button', { name: '上一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('全书目录');
   await page.getByRole('button', { name: '上一页', exact: true }).click();
@@ -171,7 +181,7 @@ for (const viewport of [
     expect(report.articleMatches).toBe(true);
     expect(report.diaryMatches).toBe(true);
     expect(report.indentErrors).toEqual([]);
-    expect(await page.locator('.book-page[data-page-kind="diaryArt"]').count()).toBe(1);
+    expect(await page.locator('.book-page[data-page-kind="diaryArt"]').count()).toBe(2);
     expect(report.clipped).toBe(0);
     expect(report.width).toBeLessThanOrEqual(viewport.width);
     // 逐页检查真正显示的正文，防止隐藏页的零尺寸掩盖溢出。

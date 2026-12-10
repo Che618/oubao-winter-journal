@@ -24,12 +24,12 @@ for (const viewport of [
       'background-image',
       /screen\/notebook-scene.webp/,
     );
-    await expect(page.locator('.book-page[data-page-kind="diaryArt"]')).toHaveCount(1);
-    await expect(page.locator('.book-page[data-page-id="chapter-01-diary-art-2"]')).toHaveCount(0);
+    await expect(page.locator('.book-page[data-page-kind="diaryArt"]')).toHaveCount(2);
+    await expect(page.locator('.book-page[data-page-id="chapter-01-diary-art-2"]')).toHaveCount(1);
     const steps = page.locator(
       '.book-page[aria-hidden="false"] .diary-art-footprints img, .diary-footprints-overlay[data-artwork-ready="true"] .diary-art-footprints img',
     );
-    await expect(steps).toHaveCount(10);
+    await expect(steps).toHaveCount(12);
     await steps.evaluateAll((images) =>
       images.forEach((image) =>
         image.getAnimations().forEach((animation) => {
@@ -100,6 +100,19 @@ for (const viewport of [
     expect(await page.locator('.book-size').boundingBox()).toEqual(coverFrame);
     expect(await page.locator('.book-stage').boundingBox()).toEqual(coverScene);
     await page.screenshot({ path: `test-results/alignment-contents-${viewport.width}.png` });
+    await page.getByRole('button', { name: '下一页', exact: true }).click();
+    await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+      'data-page-id',
+      'chapter-01-diary-art-2',
+    );
+    await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-image')).toHaveAttribute(
+      'src',
+      /diary-paper-2.webp$/,
+    );
+    await expect(page.locator('.diary-footprints-overlay[data-artwork-ready="true"]')).toHaveCount(
+      0,
+    );
+    await page.screenshot({ path: `test-results/diary-second-page-${viewport.width}.png` });
     await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.reading-position')).toContainText('影像日记');
     await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(

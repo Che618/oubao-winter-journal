@@ -335,8 +335,8 @@ function DiaryArtwork({
                     style={
                       {
                         '--step': index,
-                        '--foot-left': `${(([14.4, 20.7, 28.3, 35.2, 43.2, 49.9, 57, 63.6, 70.9, 78.4][index] * 6.81 - 5) / 671) * 100}%`,
-                        '--foot-top': `${(((index % 2 ? 0.915 : 0.889) * 1038 - 5) / 1008) * 100}%`,
+                        '--foot-left': `${[13.7, 20.3, 27.8, 34.7, 43, 49.9, 57, 63.8, 71.5, 78.8, 85.7, 92.3][index]}%`,
+                        '--foot-top': `${index % 2 ? 95.6 : 93}%`,
                         '--foot-rotate': `${index % 2 ? 110 : 70}deg`,
                         '--foot-opacity': Math.max(0.48, 0.9 - index * 0.045),
                       } as CSSProperties

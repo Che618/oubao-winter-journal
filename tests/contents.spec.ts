@@ -47,7 +47,10 @@ for (const viewport of [
     ).toEqual(Array.from({ length: 8 }, (_, i) => `chapter-0${i + 1}`));
     await page.screenshot({ path: `test-results/contents-art-${viewport.width}.png` });
     await contents.locator('.contents-art-row:not(:disabled)').click();
-    await expect(page.locator('.reading-position')).toContainText('影像日记');
+    await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+      'data-page-id',
+      'chapter-01-diary-art-2',
+    );
     await page.getByRole('button', { name: '上一页', exact: true }).click();
     await contents.getByRole('button', { name: '从封面重新读起' }).click();
     await expect(page.getByRole('button', { name: '翻开我们的故事' })).toBeVisible();
@@ -96,7 +99,7 @@ test('图片慢加载时，日记文字整页不动，脚印加载后从左向�
   ).toBe(true);
   release();
   await expect(diary).toHaveAttribute('data-artwork-ready', 'true');
-  await expect(steps).toHaveCount(10);
+  await expect(steps).toHaveCount(12);
   const before = await diary.boundingBox();
   await steps.evaluateAll((images) =>
     images.forEach((image) =>

@@ -100,6 +100,12 @@ for (let i = 0; i < 6; i++) {
     .webp({ quality: 94, alphaQuality: 100, effort: 6 })
     .toFile(path.join(assets, thumb));
   const original = path.join(originals, `六张手机壁纸/适配手机zsr${i + 1}.png`);
+  const landmarkCover = { 1: 'landmark-food.webp', 2: 'landmark-eco.webp' }[i];
+  if (landmarkCover)
+    await sharp(original)
+      .resize({ width: 480 })
+      .webp({ quality: 92, effort: 6 })
+      .toFile(path.join(assets, landmarkCover));
   const metadata = await sharp(original).metadata();
   const file = `chapter-01-${String(i + 1).padStart(2, '0')}.jpg`;
   await sharp(original)

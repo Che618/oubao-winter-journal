@@ -12,6 +12,31 @@ function completedGameState() {
   );
 }
 
+test('首页图片和正文字体慢加载时，应用仍并行初始化书页', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/homepage-logo\.webp$|diary-kai.*\.woff2$/, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.locator('.flip-engine[data-ready="true"]').waitFor();
+    await expect(page.locator('#startup-cover')).toBeVisible();
+    release();
+    await expect(page.locator('#startup-cover')).toHaveCount(0);
+    await page.getByRole('button', { name: '翻开我们的故事' }).click();
+    await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-inner')).toHaveAttribute(
+      'data-artwork-ready',
+      'true',
+    );
+  } finally {
+    release();
+  }
+});
+
 test('书本静止后停止重写页面样式，翻页后仍可继续操作', async ({ page }) => {
   await page.goto('/');
   await page.locator('.flip-engine[data-ready="true"]').waitFor();

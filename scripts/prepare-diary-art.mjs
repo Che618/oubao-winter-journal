@@ -15,16 +15,21 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const originals = path.join(root, '红嘴鸥第一章');
 const output = path.join(root, 'public/assets/chapter-01');
 await mkdir(output, { recursive: true });
-const diaryBase = path.join(originals, '第一章 平面素材打包/日记本设计素材/欧宝日记（无脚印）.jpg');
+const diaryBase = path.join(originals, '图/image.png');
 const footprint = path.join(originals, '第一章 平面素材打包/日记本设计素材/欧宝脚印.png');
 await sharp(diaryBase)
   .webp({ lossless: true, effort: 6 })
   .toFile(path.join(output, 'diary-base.webp'));
 // Only the flat paper belongs inside the shared flip-book page; the surrounding scene stays fixed.
 await sharp(diaryBase)
-  .extract({ left: 74, top: 90, width: 671, height: 1008 })
+  .extract({ left: 111, top: 127, width: 1007, height: 1490 })
   .webp({ lossless: true, effort: 6 })
   .toFile(path.join(output, 'diary-paper.webp'));
+// The second supplied page already includes its footprints; preserve them in the artwork.
+await sharp(path.join(originals, '图/日记2.png'))
+  .extract({ left: 136, top: 156, width: 1240, height: 1835 })
+  .webp({ lossless: true, effort: 6 })
+  .toFile(path.join(output, 'diary-paper-2.webp'));
 await sharp(footprint)
   .webp({ lossless: true, effort: 6 })
   .toFile(path.join(output, 'diary-footprint.webp'));
@@ -104,4 +109,4 @@ await writeFile(
   JSON.stringify(glyphs, null, 2) + '\n',
 );
 
-console.log('已按无脚印日记 JPG 和原始欧宝脚印 PNG 生成网页图层，原素材保持不变。');
+console.log('已按新日记底图、日记2和原始欧宝脚印 PNG 生成网页图层，原素材保持不变。');

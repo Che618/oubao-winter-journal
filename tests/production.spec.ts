@@ -242,6 +242,14 @@ for (const viewport of [
     expect(
       firstImages.some((url) => /\/migration\/|\/vlog[.-]|\/assets\/notebook-/.test(url)),
     ).toBe(false);
+    expect(firstImages.some((url) => /\/chapter-01\/diary-(paper|footprint)/.test(url))).toBe(
+      false,
+    );
+    const diaryResponse = await page.request.get(
+      new URL('assets/screen/diary-paper.webp', page.url()).href,
+    );
+    expect(diaryResponse.ok()).toBe(true);
+    expect((await diaryResponse.body()).byteLength).toBeLessThan(200000);
     // 验证浏览器实际解析出的CSS背景地址，不能只检查HTML或文件是否存在。
     const backgrounds = await page
       .locator('.book-stage, .page-cover, .landscape-background')
@@ -273,7 +281,7 @@ for (const viewport of [
       page.locator(
         '.diary-footprints-overlay[data-artwork-ready="true"] .diary-art-footprints img',
       ),
-    ).toHaveCount(10);
+    ).toHaveCount(12);
     await expect(diary.locator('.diary-art-image')).toHaveAttribute('src', /diary-paper.webp$/);
     expect(await page.locator('.book-size').boundingBox()).toEqual(coverFrame);
     await page.screenshot({ path: `test-results/production-diary-${viewport.width}.png` });
@@ -295,10 +303,20 @@ for (const viewport of [
       .toBe(true);
     await page.screenshot({ path: `test-results/production-contents-${viewport.width}.png` });
     await contents.locator('.contents-art-row:not(:disabled)').click();
+    await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+      'data-page-id',
+      'chapter-01-diary-art-2',
+    );
+    await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-image')).toHaveAttribute(
+      'src',
+      /diary-paper-2.webp$/,
+    );
+    await page.screenshot({ path: `test-results/production-diary-2-${viewport.width}.png` });
+    await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.reading-position')).toContainText('影像日记');
     await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.reading-position')).toContainText('江边剪报');
-    await expect(page.locator('.book-page[data-page-kind="diaryArt"]')).toHaveCount(1);
+    await expect(page.locator('.book-page[data-page-kind="diaryArt"]')).toHaveCount(2);
     expect(
       await page.evaluate(
         () =>
@@ -394,6 +412,11 @@ test('正式构建中的第一集可解码播放，视频播放时暂停背景�
   await page.getByRole('button', { name: '翻开我们的故事' }).click();
   await page.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('全书目录');
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-page-id',
+    'chapter-01-diary-art-2',
+  );
   await page.getByRole('button', { name: '下一页', exact: true }).click();
   const video = page.locator('.book-page[aria-hidden="false"] video');
   await expect(video).toHaveAttribute('src', /\/assets\/chapter-01\/vlog.mp4$/);

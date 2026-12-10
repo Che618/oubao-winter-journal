@@ -42,7 +42,6 @@ export function buildPages(chapter: ChapterContent): BookPage[] {
       footprints: chapter.diaryPages![0].footprints,
     });
     if (chapter.bookContents) pages.push({ id: 'book-contents', kind: 'contentsArt' });
-    pages.push({ id: `${chapter.id}-video`, kind: 'video' });
     if (chapter.diaryPages![1])
       pages.push({
         id: `${chapter.id}-diary-art-2`,
@@ -51,6 +50,7 @@ export function buildPages(chapter: ChapterContent): BookPage[] {
         alt: chapter.diaryPages![1].alt,
         footprints: chapter.diaryPages![1].footprints,
       });
+    pages.push({ id: `${chapter.id}-video`, kind: 'video' });
   } else {
     pages.push({ id: 'contents', kind: chapter.bookContents ? 'contentsArt' : 'contents' });
     pages.push({ id: `${chapter.id}-intro`, kind: 'intro' });

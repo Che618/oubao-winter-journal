@@ -22,9 +22,13 @@ const chapter: ChapterContent = {
   bookContents,
   diaryPages: [
     {
-      src: asset('chapter-01/diary-paper.webp'),
+      src: asset('screen/diary-paper.webp'),
       alt: '鸥宝日记第一页：来自西伯利亚的小红嘴鸥鸥宝第一次远行',
-      footprints: Array(10).fill(asset('chapter-01/diary-footprint.webp')),
+      footprints: Array(12).fill(asset('screen/diary-footprint.webp')),
+    },
+    {
+      src: asset('screen/diary-paper-2.webp'),
+      alt: '鸥宝日记第二页：11月21日，星期六，晴，第一次抵达汉江的越冬见闻',
     },
   ],
   opening: {
@@ -181,7 +185,7 @@ const chapter: ChapterContent = {
     },
   },
   game: {
-    src: asset('game/oubao-hanzhong/index.html?v=performance-20261204'),
+    src: asset('game/oubao-hanzhong/index.html?v=landmark-covers-20261210'),
     title: '鸥宝的汉中暖冬手账互动游戏',
   },
   album: [

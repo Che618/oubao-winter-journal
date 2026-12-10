@@ -111,8 +111,8 @@ export default function App() {
   useEffect(() => {
     if (!content) return;
     let cancelled = false;
-    // 先加载本章用到的字形，避免正文首屏出现字体替换。
-    Promise.all([
+    // Artwork pages do not depend on web fonts; load text fonts alongside the book.
+    const fontsReady = Promise.all([
       document.fonts.load(
         '17px "Journal Kai"',
         [
@@ -124,34 +124,33 @@ export default function App() {
         ].join(''),
       ),
       document.fonts.load('30px "Ma Shan Zheng"', '鸥宝日记'),
-    ])
-      .catch(() => [])
-      .then(() => {
-        if (cancelled) return;
-        try {
-          const nextPages = buildPages(content);
-          const previous = savedPosition.current;
-          const savedPageIndex =
-            previous?.chapterId === content.id
-              ? nextPages.findIndex((page) => page.id === previous.pageId)
-              : -1;
-          const nextIndex =
-            previous?.chapterId === content.id
-              ? savedPageIndex >= 0
-                ? savedPageIndex
-                : content.diaryPages?.length
-                  ? Math.max(
-                      0,
-                      nextPages.findIndex((page) => page.kind === 'diaryArt'),
-                    )
-                  : Math.max(0, Math.min(previous.pageIndex, nextPages.length - 1))
-              : 0;
-          setIndex(nextIndex);
-          setPages(nextPages);
-        } catch (reason) {
-          setError(reason instanceof Error ? reason.message : '书页排版失败。');
-        }
-      });
+    ]).catch(() => []);
+    void (content.diaryPages?.length ? Promise.resolve() : fontsReady).then(() => {
+      if (cancelled) return;
+      try {
+        const nextPages = buildPages(content);
+        const previous = savedPosition.current;
+        const savedPageIndex =
+          previous?.chapterId === content.id
+            ? nextPages.findIndex((page) => page.id === previous.pageId)
+            : -1;
+        const nextIndex =
+          previous?.chapterId === content.id
+            ? savedPageIndex >= 0
+              ? savedPageIndex
+              : content.diaryPages?.length
+                ? Math.max(
+                    0,
+                    nextPages.findIndex((page) => page.kind === 'diaryArt'),
+                  )
+                : Math.max(0, Math.min(previous.pageIndex, nextPages.length - 1))
+            : 0;
+        setIndex(nextIndex);
+        setPages(nextPages);
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : '书页排版失败。');
+      }
+    });
     return () => {
       cancelled = true;
     };
