@@ -10,7 +10,14 @@ export const chapters: ChapterSummary[] = [
     status: 'published',
     load: () => import('./chapters/chapter-01'),
   },
-  { id: 'chapter-02', number: 2, title: '汇群', subtitle: '江边来了一群人', status: 'upcoming' },
+  {
+    id: 'chapter-02',
+    number: 2,
+    title: '汇群',
+    subtitle: '江边来了一群人',
+    status: 'published',
+    load: () => import('./chapters/chapter-02'),
+  },
   { id: 'chapter-03', number: 3, title: '蓄翼', subtitle: '一座城的温柔变化', status: 'upcoming' },
   {
     id: 'chapter-04',

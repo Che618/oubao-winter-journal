@@ -27,6 +27,7 @@ import { GameScreen } from './components/GameScreen';
 const pageNames: Record<BookPage['kind'], string> = {
   cover: '封面',
   diaryArt: '鸥宝日记',
+  artwork: '本期内容',
   backCover: '合上日记',
   album: '汉江影像',
   contents: '目录',
@@ -42,6 +43,7 @@ const pageNames: Record<BookPage['kind'], string> = {
 };
 
 function getPageName(page: BookPage) {
+  if (page.kind === 'game') return page.title;
   return page.kind === 'flow' && page.section === 'article' ? '江边剪报' : pageNames[page.kind];
 }
 
@@ -138,7 +140,7 @@ export default function App() {
           previous?.chapterId === content.id
             ? savedPageIndex >= 0
               ? savedPageIndex
-              : content.diaryPages?.length
+              : content.diaryPages?.length || content.artworkPages?.length
                 ? Math.max(
                     0,
                     nextPages.findIndex((page) => page.kind === 'diaryArt'),
@@ -179,10 +181,13 @@ export default function App() {
       setMenu(false);
       music.startReading();
       if (id === chapterId) {
-        const first = pages.findIndex((page) => page.kind === 'diaryArt' || page.kind === 'intro');
+        const first = pages.findIndex(
+          (page) => page.kind === 'diaryArt' || page.kind === 'artwork' || page.kind === 'intro',
+        );
         book.current?.goTo(Math.max(0, first));
       } else {
-        savedPosition.current = { chapterId: id, pageId: `${id}-intro`, pageIndex: 2 };
+        const firstPageId = target.status === 'published' ? `${id}-artwork-1` : `${id}-intro`;
+        savedPosition.current = { chapterId: id, pageId: firstPageId, pageIndex: 1 };
         setPages([]);
         setChapterId(id);
       }

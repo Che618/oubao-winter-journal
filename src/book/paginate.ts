@@ -33,7 +33,17 @@ export function buildPages(chapter: ChapterContent): BookPage[] {
     ...(chapter.galleryExtras ?? []),
   ];
   const pages: BookPage[] = [{ id: 'cover', kind: 'cover' }];
-  if (designedDiary) {
+  if (chapter.artworkPages?.length) {
+    pages.push(
+      ...chapter.artworkPages.map((artwork, index) => ({
+        id: `${chapter.id}-artwork-${index + 1}`,
+        kind: 'artwork' as const,
+        artwork: artwork.src,
+        alt: artwork.alt,
+      })),
+      { id: `${chapter.id}-video`, kind: 'video' },
+    );
+  } else if (designedDiary) {
     pages.push({
       id: `${chapter.id}-diary-art-1`,
       kind: 'diaryArt',

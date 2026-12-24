@@ -567,6 +567,11 @@ export function PageView(props: PageViewProps) {
         />
       );
       break;
+    case 'artwork':
+      content = (
+        <DiaryArtwork pageId={page.id} artwork={page.artwork} alt={page.alt} />
+      );
+      break;
     case 'contentsArt':
       content = chapter.bookContents ? (
         <ArtworkContents
@@ -904,6 +909,7 @@ export function PageView(props: PageViewProps) {
         (page.kind !== 'letter' || !chapter.ending.artwork) &&
         page.kind !== 'backCover' &&
         page.kind !== 'diaryArt' &&
+        page.kind !== 'artwork' &&
         page.kind !== 'contentsArt' &&
         page.kind !== 'game' &&
         (page.kind !== 'flow' || page.section === 'diary' || page.section === 'article') && (
@@ -913,6 +919,7 @@ export function PageView(props: PageViewProps) {
         (page.kind !== 'letter' || !chapter.ending.artwork) &&
         page.kind !== 'backCover' &&
         page.kind !== 'diaryArt' &&
+        page.kind !== 'artwork' &&
         page.kind !== 'contentsArt' &&
         page.kind !== 'game' && (
           <div className="page-footer">
@@ -928,6 +935,7 @@ export function PageView(props: PageViewProps) {
         (page.kind !== 'letter' || !chapter.ending.artwork) &&
         page.kind !== 'cover' &&
         page.kind !== 'game' &&
+        page.kind !== 'artwork' &&
         page.kind !== 'contentsArt' && (
           <div className="page-corner" aria-hidden="true">
             <ChevronRight size={13} />

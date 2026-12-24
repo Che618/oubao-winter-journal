@@ -78,7 +78,7 @@ test('按顺序翻开、滑动和返回；目录只开放已上线章节', async
   await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-inner')).toHaveCount(1);
   await expect(page.locator('.page-contents')).toHaveCount(0);
   await page.getByRole('button', { name: '打开全书目录' }).click();
-  await expect(page.locator('.drawer-chapter:disabled')).toHaveCount(7);
+  await expect(page.locator('.drawer-chapter:disabled')).toHaveCount(6);
   await page.getByRole('button', { name: '关闭目录' }).click();
   await page.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('全书目录');
@@ -287,35 +287,40 @@ test('改变屏幕尺寸保持阅读区域，重建翻书实例不报错', async
   expect(errors).toEqual([]);
 });
 
-test('只新增章节配置即可切换第二章，并复用小课堂与公众号留言引导', async ({ page }) => {
-  await page.route(/\/src\/content\/chapters\.ts(?:\?.*)?$/, async (route) => {
-    const response = await route.fetch();
-    const body = (await response.text()).replace(
-      'status: "upcoming"',
-      'status: "published", load: () => import("/tests/fixtures/chapter-02.ts")',
-    );
-    await route.fulfill({ response, body });
-  });
+test('目录可切换到正式第二章，并按指定顺序阅读日记原画、视频、报道与游戏', async ({ page }) => {
   await ready(page);
   await page.getByRole('button', { name: '打开全书目录' }).click();
   await page.locator('.drawer-chapter').filter({ hasText: '汇群' }).click();
-  await expect(page.locator('.book-page[aria-hidden="false"] h2')).toHaveText('第二章测试开篇');
-  await goTo(page, '日记');
-  await expect(page.locator('.book-page[aria-hidden="false"] h2')).toHaveText('第二章测试日记');
-  await goTo(page, '和鸥宝一起玩');
-  await page.getByRole('button', { name: '第一项', exact: true }).click();
-  await expect(page.locator('.quiz-feedback')).toContainText('答对啦');
-  await goTo(page, '江边悄悄话');
-  await expect(
-    page.locator('.book-page[aria-hidden="false"] .wechat-comment-invitation'),
-  ).toContainText('微信公众号文章');
-  await expect(page.locator('textarea')).toHaveCount(0);
-  await page.getByRole('button', { name: '打开全书目录' }).click();
-  await page.locator('.drawer-chapter').filter({ hasText: '先至' }).click();
-  await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
-  await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-inner')).toHaveCount(1);
-  await goTo(page, '江边悄悄话');
-  await expect(
-    page.locator('.book-page[aria-hidden="false"] .wechat-comment-invitation'),
-  ).toContainText('微信公众号文章');
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-page-id',
+    'chapter-02-artwork-1',
+  );
+  for (let i = 2; i <= 5; i++) {
+    await page.getByRole('button', { name: '下一页', exact: true }).click();
+    await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+      'data-page-id',
+      `chapter-02-artwork-${i}`,
+    );
+  }
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-page-id',
+    'chapter-02-video',
+  );
+  await expect(page.locator('.book-page[aria-hidden="false"] video')).toHaveAttribute(
+    'src',
+    /chapter-02\/video\.mp4$/,
+  );
+  await goTo(page, '江边剪报');
+  await expect(page.locator('.book-page[aria-hidden="false"] h2')).toContainText('一江鸥影引客来');
+  await expect(page.locator('.book-page[aria-hidden="false"] .article-flow')).toContainText(
+    '文明观鸥成汉江冬日新风尚',
+  );
+  await expect(page.locator('.book-page[aria-hidden="false"] .article-flow img').first()).toBeVisible();
+  await goTo(page, '鸥鸥找不同');
+  await expect(page.locator('.app-shell')).toHaveAttribute('data-game-fullscreen', 'true');
+  await expect(page.locator('.game-screen-overlay iframe')).toHaveAttribute(
+    'src',
+    /ouou-find-differences\/index\.html$/,
+  );
 });

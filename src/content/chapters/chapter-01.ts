@@ -186,7 +186,7 @@ const chapter: ChapterContent = {
   },
   game: {
     src: asset('game/oubao-hanzhong/index.html?v=landmark-covers-20261210'),
-    title: '鸥宝的汉中暖冬手账互动游戏',
+    title: '汉中暖冬游戏',
   },
   album: [
     {

@@ -154,7 +154,7 @@ test('通关保留六张壁纸下载，点击结束后卸载游戏并直接恢�
   const ending = page.locator('.book-page[aria-hidden="false"] .ending-artwork');
   await expect(ending).toHaveAttribute('data-artwork-ready', 'true');
   await expect(ending.locator('.ending-art-layer')).toHaveCount(6);
-  await expect(ending.getByRole('button', { name: '下一章 · 汇群，待更新' })).toBeDisabled();
+  await expect(ending.getByRole('button', { name: '下一章 · 汇群' })).toBeEnabled();
   await expect
     .poll(() =>
       page.locator('.background-music').evaluate((audio) => !(audio as HTMLAudioElement).paused),

@@ -21,6 +21,8 @@ export interface ChapterContent {
   bookContents?: BookContentsArtwork;
   /** 可选整页日记设计图；配置总目录时，将其放在日记图1之后。 */
   diaryPages?: { src: string; alt: string; footprints?: string[] }[];
+  /** Chapter-specific designed pages that precede the video section. */
+  artworkPages?: { src: string; alt: string }[];
   album?: { id: string; title: string; photos: { src: string; alt: string; caption: string }[] }[];
   /** 可选的角色插画，在章节横向相簿末尾一起浏览。 */
   galleryExtras?: { src: string; alt: string; caption: string }[];
@@ -149,6 +151,7 @@ export type BookPage =
         | 'letter'
         | 'backCover';
     }
+  | { id: string; kind: 'artwork'; artwork: string; alt: string }
   | { id: string; kind: 'game'; src: string; title: string }
   | { id: string; kind: 'activity'; activity: ActivityConfig }
   | FlowPage;

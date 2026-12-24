@@ -4,7 +4,7 @@ for (const viewport of [
   { width: 320, height: 568 },
   { width: 390, height: 844 },
 ]) {
-  test(`${viewport.width}px 第三页还原八章原字图、当前章箭头和七个待更新标记`, async ({ page }) => {
+  test(`${viewport.width}px 第三页还原八章原字图、当前章箭头和六个待更新标记`, async ({ page }) => {
     await page.setViewportSize(viewport);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -20,9 +20,9 @@ for (const viewport of [
     const contents = page.locator('.book-page[aria-hidden="false"] .artwork-contents');
     const rows = contents.locator('.contents-art-row');
     await expect(rows).toHaveCount(8);
-    await expect(contents.locator('.contents-art-row:disabled')).toHaveCount(7);
-    await expect(contents.locator('.contents-chapter-pending')).toHaveCount(7);
-    await expect(contents.locator('.contents-chapter-arrow')).toHaveCount(1);
+    await expect(contents.locator('.contents-art-row:disabled')).toHaveCount(6);
+    await expect(contents.locator('.contents-chapter-pending')).toHaveCount(6);
+    await expect(contents.locator('.contents-chapter-arrow')).toHaveCount(2);
     await expect(contents.locator('[aria-current="page"]')).toHaveAttribute(
       'data-chapter-id',
       'chapter-01',
@@ -46,7 +46,7 @@ for (const viewport of [
       ),
     ).toEqual(Array.from({ length: 8 }, (_, i) => `chapter-0${i + 1}`));
     await page.screenshot({ path: `test-results/contents-art-${viewport.width}.png` });
-    await contents.locator('.contents-art-row:not(:disabled)').click();
+    await contents.locator('.contents-art-row[aria-current="page"]').click();
     await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
       'data-page-id',
       'chapter-01-diary-art-2',

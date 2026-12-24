@@ -290,8 +290,8 @@ for (const viewport of [
     expect(await page.locator('.book-size').boundingBox()).toEqual(coverFrame);
     const contents = page.locator('.book-page[aria-hidden="false"] .artwork-contents');
     await expect(contents.locator('.contents-art-row')).toHaveCount(8);
-    await expect(contents.locator('.contents-chapter-pending')).toHaveCount(7);
-    await expect(contents.locator('.contents-chapter-arrow')).toHaveCount(1);
+    await expect(contents.locator('.contents-chapter-pending')).toHaveCount(6);
+    await expect(contents.locator('.contents-chapter-arrow')).toHaveCount(2);
     await expect
       .poll(() =>
         contents
@@ -302,7 +302,7 @@ for (const viewport of [
       )
       .toBe(true);
     await page.screenshot({ path: `test-results/production-contents-${viewport.width}.png` });
-    await contents.locator('.contents-art-row:not(:disabled)').click();
+    await contents.locator('.contents-art-row[aria-current="page"]').click();
     await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
       'data-page-id',
       'chapter-01-diary-art-2',
@@ -351,7 +351,7 @@ for (const viewport of [
     await expect(page.locator('.reading-position')).toContainText('来时的路');
     await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.reading-position')).toContainText('汉中暖冬游戏');
-    const game = page.frameLocator('iframe[title="鸥宝的汉中暖冬手账互动游戏"]');
+    const game = page.frameLocator('.game-screen-overlay iframe');
     await expect(game.locator('#cover')).toHaveClass(/active/);
     await expect(game.locator('.cover-image')).toBeVisible();
     await expect(game.locator('#startBtn')).toHaveCount(1);
