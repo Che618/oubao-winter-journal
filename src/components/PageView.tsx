@@ -568,9 +568,7 @@ export function PageView(props: PageViewProps) {
       );
       break;
     case 'artwork':
-      content = (
-        <DiaryArtwork pageId={page.id} artwork={page.artwork} alt={page.alt} />
-      );
+      content = <DiaryArtwork pageId={page.id} artwork={page.artwork} alt={page.alt} />;
       break;
     case 'contentsArt':
       content = chapter.bookContents ? (
@@ -714,7 +712,20 @@ export function PageView(props: PageViewProps) {
               '江边剪报 · 汉中的冬天'
             )}
           </div>
-          {page.title && <h2 className="flow-title">{page.title}</h2>}
+          {page.title && (
+            <h2
+              className={`flow-title${page.section === 'article' && chapter.article.titleArtwork ? ' flow-title-artwork' : ''}`}
+            >
+              {page.section === 'article' && chapter.article.titleArtwork ? (
+                <>
+                  <span className="sr-only">{page.title}</span>
+                  <LazyImage src={chapter.article.titleArtwork} alt="" />
+                </>
+              ) : (
+                page.title
+              )}
+            </h2>
+          )}
           {page.subtitle && <p className="flow-subtitle">{page.subtitle}</p>}
           {page.author && <p className="flow-author">{page.author}</p>}
           <Paragraphs blocks={page.blocks} openImage={openImage} />

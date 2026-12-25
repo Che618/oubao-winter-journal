@@ -68,7 +68,11 @@ export default function App() {
   const savedPosition = useRef<ReadingPosition | null>(
     requestedChapterId() === chapters[0].id
       ? null
-      : { chapterId: requestedChapterId(), pageId: `${requestedChapterId()}-artwork-1`, pageIndex: 1 },
+      : {
+          chapterId: requestedChapterId(),
+          pageId: `${requestedChapterId()}-artwork-1`,
+          pageIndex: 1,
+        },
   );
   const book = useRef<BookHandle>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -151,7 +155,12 @@ export default function App() {
             ? savedPageIndex >= 0
               ? savedPageIndex
               : content.diaryPages?.length || content.artworkPages?.length
-                ? Math.max(0, nextPages.findIndex((page) => page.kind === 'diaryArt' || page.kind === 'artwork'))
+                ? Math.max(
+                    0,
+                    nextPages.findIndex(
+                      (page) => page.kind === 'diaryArt' || page.kind === 'artwork',
+                    ),
+                  )
                 : Math.max(0, Math.min(previous.pageIndex, nextPages.length - 1))
             : 0;
         setIndex(nextIndex);
@@ -331,8 +340,9 @@ export default function App() {
         <GameScreen
           src={currentPage.src}
           title={currentPage.title}
-          onComplete={continueAfterGame}
+          onComplete={currentPage.returnAfterCompleteOnly ? undefined : continueAfterGame}
           onExit={continueAfterGame}
+          returnAfterCompleteOnly={currentPage.returnAfterCompleteOnly}
         />
       )}
       <div className="landscape-background" aria-hidden="true" />

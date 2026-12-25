@@ -25,26 +25,16 @@ const art = [
     path.join(pack, '2第二期 汇群 观鸥指南', '第二页', '预览图 汉江观鸥 观鸟指南 四项.png'),
     true,
   ],
-  [
-    'guide-02.webp',
-    path.join(pack, '2第二期 汇群 观鸥指南', '第三页', '预览图.png'),
-    true,
-  ],
-  [
-    'guide-03.webp',
-    path.join(pack, '2第二期 汇群 观鸥指南', '第四页', '预览图.png'),
-    true,
-  ],
-  [
-    'game-transition.webp',
-    path.join(pack, '3第二期 汇群 游戏衔接页', '预览效果.png'),
-    true,
-  ],
+  ['guide-02.webp', path.join(pack, '2第二期 汇群 观鸥指南', '第三页', '预览图.png'), true],
+  ['guide-03.webp', path.join(pack, '2第二期 汇群 观鸥指南', '第四页', '预览图.png'), true],
+  ['game-transition.webp', path.join(pack, '3第二期 汇群 游戏衔接页', '预览效果.png'), true],
 ];
 
 for (const [name, input, crop] of art) {
   const image = sharp(await ensureFile(input));
-  await (crop ? image.extract(pageCrop) : image).webp({ lossless: true }).toFile(path.join(output, name));
+  await (crop ? image.extract(pageCrop) : image)
+    .webp({ lossless: true })
+    .toFile(path.join(output, name));
 }
 
 await sharp(await ensureFile(path.join(source, '视频封面.jpg')))
@@ -57,7 +47,8 @@ const photos = path.join(source, '第2期图片');
 const photoFiles = (await fs.readdir(photos))
   .filter((name) => /\.(jpe?g|png)$/i.test(name))
   .sort((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true }));
-if (photoFiles.length !== 8) throw new Error(`Expected 8 chapter photos, found ${photoFiles.length}`);
+if (photoFiles.length !== 8)
+  throw new Error(`Expected 8 chapter photos, found ${photoFiles.length}`);
 for (const [index, name] of photoFiles.entries()) {
   await sharp(await ensureFile(path.join(photos, name)))
     .rotate()
@@ -67,5 +58,28 @@ for (const [index, name] of photoFiles.entries()) {
 }
 
 const gameSource = path.join(source, '鸥鸥找不同');
-await fs.cp(gameSource, path.join(root, 'public/assets/game/ouou-find-differences'), { recursive: true, force: true });
-console.log(`Prepared chapter 02: ${art.length} designed pages, poster, video, ${photoFiles.length} photos, and game.`);
+await fs.cp(gameSource, path.join(root, 'public/assets/game/ouou-find-differences'), {
+  recursive: true,
+  force: true,
+});
+// Keep chapter continuation when regenerating from the untouched source game.
+const gamePage = path.join(root, 'public/assets/game/ouou-find-differences/index.html');
+const gameHtml = await fs.readFile(gamePage, 'utf8');
+const stageAnchor = '  window.scrollTo(0,0);';
+if (!gameHtml.includes(stageAnchor)) throw new Error('Game stage hook was not found');
+await fs.writeFile(
+  gamePage,
+  gameHtml.replace(
+    stageAnchor,
+    `${stageAnchor}
+  if (window.parent !== window) {
+    window.parent.postMessage({
+      type: 'oubao-game-stage',
+      canContinue: id === 'result' && !!run && run.idx === LEVELS.length - 1 && rewardUnlocked()
+    }, window.location.origin);
+  }`,
+  ),
+);
+console.log(
+  `Prepared chapter 02: ${art.length} designed pages, poster, video, ${photoFiles.length} photos, and game.`,
+);

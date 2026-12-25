@@ -1,5 +1,7 @@
 # 第一章图片用途对照
 
+第二章图文报道标题「一江鸥影引客来」按提供的参考图采用方正舒体。网页使用透明的 `public/assets/chapter-02/article-title.webp`，保留可访问的标题文字，仅发布七字静态图片，不打包系统字体文件。需要重新生成时，可使用 Pillow 运行 `python scripts/prepare-chapter-02-title.py`，或在命令后指定本机字体路径。副标题、署名和正文仍使用原有排版。
+
 `红嘴鸥第一章` 原有28张图片的来源清单保留，展示范围以用户最新要求为准：影像相簿已移除4张独立角色图。后续补充视频、封面和迁徙地图按各自用途接入。原文件保持不变，网页使用 `public/assets` 中的优化派生图；原有28张图片对应关系见 `public/assets/chapter-01-sources.json`，新增素材用途见本文后续部分。
 
 手机显示采用 `public/assets/screen` 的轻量副本（通过 `npm run assets:screen` 生成）；HTML首屏使用 `homepage-unlettered.webp`，保留「2 翻开封面页」的一家三口插画，将文字区域用同张封面下沿的无字纸纹柔化补齐，不带入日记横线。交互纸面使用 `chapter-01/cover-unlettered.webp`；五个原书名字形依次弹出，副标题和阅读提示随后淡入，直到首屏遮罩撤下才开始计时。两份无字图通过 `scripts/cover-artwork.mjs` 共用同一裁切坐标生成，原尺寸无损派生图保留用于校对，不在首屏下载。字体、构图和配色沿用原设计。

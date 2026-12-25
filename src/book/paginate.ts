@@ -89,6 +89,7 @@ export function buildPages(chapter: ChapterContent): BookPage[] {
             kind: 'game' as const,
             src: chapter.game.src,
             title: chapter.game.title,
+            returnAfterCompleteOnly: chapter.game.returnAfterCompleteOnly,
           },
         ]
       : []),

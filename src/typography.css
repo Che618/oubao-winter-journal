@@ -19,6 +19,15 @@
   line-height: 1.7;
   letter-spacing: 0;
 }
+.article-flow .flow-title-artwork {
+  line-height: 0;
+  margin-bottom: 22px;
+}
+.flow-title-artwork img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 .article-flow .prose p {
   margin-bottom: 10px;
 }

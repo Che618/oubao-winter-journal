@@ -44,7 +44,13 @@ export interface ChapterContent {
     signature: string;
   };
   video: { title: string; poster: string; src?: string; caption?: string; aiGenerated?: boolean };
-  article: { title: string; subtitle?: string; author: string; blocks: ContentBlock[] };
+  article: {
+    title: string;
+    titleArtwork?: string;
+    subtitle?: string;
+    author: string;
+    blocks: ContentBlock[];
+  };
   journey?: {
     title: string;
     description: string;
@@ -53,7 +59,7 @@ export interface ChapterContent {
     map?: MigrationMapConfig;
   };
   /** 可选的独立互动网页，作为本章翻页内容嵌入并按需加载。 */
-  game?: { src: string; title: string };
+  game?: { src: string; title: string; returnAfterCompleteOnly?: boolean };
   /** 后续小课堂、拼图等在此注册，不必改动翻书逻辑。 */
   activities?: ActivityConfig[];
   ending: { text: string; nextChapterId?: string; artwork?: ChapterEndingArtwork };
@@ -152,7 +158,7 @@ export type BookPage =
         | 'backCover';
     }
   | { id: string; kind: 'artwork'; artwork: string; alt: string }
-  | { id: string; kind: 'game'; src: string; title: string }
+  | { id: string; kind: 'game'; src: string; title: string; returnAfterCompleteOnly?: boolean }
   | { id: string; kind: 'activity'; activity: ActivityConfig }
   | FlowPage;
 

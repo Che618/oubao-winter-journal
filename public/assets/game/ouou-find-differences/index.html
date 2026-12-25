@@ -536,6 +536,12 @@ function show(id){
     $('#s-'+k).classList.toggle('on', k === id);
   });
   window.scrollTo(0,0);
+  if (window.parent !== window) {
+    window.parent.postMessage({
+      type: 'oubao-game-stage',
+      canContinue: id === 'result' && !!run && run.idx === LEVELS.length - 1 && rewardUnlocked()
+    }, window.location.origin);
+  }
 }
 var toastTimer = null;
 function toast(msg){

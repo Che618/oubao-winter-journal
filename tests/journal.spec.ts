@@ -320,15 +320,50 @@ test('目录可切换到正式第二章，并按原画、视频、报道、相�
   await expect(page.locator('.book-page[aria-hidden="false"] .article-flow')).toContainText(
     '文明观鸥成汉江冬日新风尚',
   );
-  await expect(page.locator('.book-page[aria-hidden="false"] .article-flow img').first()).toBeVisible();
+  await expect(
+    page.locator('.book-page[aria-hidden="false"] .article-flow img').first(),
+  ).toBeVisible();
   await goTo(page, '汉江影像');
-  await expect(page.locator('.book-page[aria-hidden="false"] .album-carousel figure')).toHaveCount(8);
+  await expect(page.locator('.book-page[aria-hidden="false"] .album-carousel figure')).toHaveCount(
+    8,
+  );
   await goTo(page, '鸥鸥找不同');
   await expect(page.locator('.app-shell')).toHaveAttribute('data-game-fullscreen', 'true');
   await expect(page.locator('.game-screen-overlay iframe')).toHaveAttribute(
     'src',
-    /ouou-find-differences\/index\.html$/,
+    /ouou-find-differences\/index\.html\?v=final-screen-20261226$/,
   );
+  await expect(page.getByRole('button', { name: '返回章节继续阅读' })).toBeHidden();
+  await page
+    .frameLocator('.game-screen-overlay iframe')
+    .locator('body')
+    .evaluate(() => {
+      window.parent.postMessage(
+        { type: 'oubao-game-stage', canContinue: true },
+        window.location.origin,
+      );
+    });
+  await expect(page.getByRole('button', { name: '返回章节继续阅读' })).toBeVisible();
+  await expect(page.locator('.app-shell')).toHaveAttribute('data-game-fullscreen', 'true');
+  await page
+    .frameLocator('.game-screen-overlay iframe')
+    .locator('body')
+    .evaluate(() => {
+      window.parent.postMessage(
+        { type: 'oubao-game-stage', canContinue: false },
+        window.location.origin,
+      );
+    });
+  await expect(page.getByRole('button', { name: '返回章节继续阅读' })).toBeHidden();
+  await page
+    .frameLocator('.game-screen-overlay iframe')
+    .locator('body')
+    .evaluate(() => {
+      window.parent.postMessage(
+        { type: 'oubao-game-stage', canContinue: true },
+        window.location.origin,
+      );
+    });
   await page.getByRole('button', { name: '返回章节继续阅读' }).click();
   await expect(page.locator('.game-screen-overlay')).toHaveCount(0);
   await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
