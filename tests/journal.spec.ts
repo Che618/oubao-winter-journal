@@ -295,6 +295,10 @@ test('目录可切换到正式第二章，并按原画、视频、报道、相�
     'data-page-id',
     'chapter-02-artwork-1',
   );
+  await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-image')).toHaveCSS(
+    'object-fit',
+    'cover',
+  );
   for (let i = 2; i <= 5; i++) {
     await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
