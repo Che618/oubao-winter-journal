@@ -47,9 +47,15 @@ function getPageName(page: BookPage) {
   return page.kind === 'flow' && page.section === 'article' ? '江边剪报' : pageNames[page.kind];
 }
 
+function requestedChapterId() {
+  const id = new URLSearchParams(window.location.search).get('chapter');
+  const chapter = id ? chapters.find((item) => item.id === id) : undefined;
+  return chapter?.status === 'published' ? chapter.id : chapters[0].id;
+}
+
 export default function App() {
   const motion = useMotionSettings();
-  const [chapterId, setChapterId] = useState(chapters[0].id);
+  const [chapterId, setChapterId] = useState(requestedChapterId);
   const [content, setContent] = useState<ChapterContent | null>(null);
   const [error, setError] = useState('');
   const [pages, setPages] = useState<BookPage[]>([]);
@@ -59,7 +65,11 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [image, setImage] = useState<{ src: string; alt: string } | null>(null);
   const [resume, setResume] = useState(() => readSaved<ReadingPosition | null>('position', null));
-  const savedPosition = useRef<ReadingPosition | null>(null);
+  const savedPosition = useRef<ReadingPosition | null>(
+    requestedChapterId() === chapters[0].id
+      ? null
+      : { chapterId: requestedChapterId(), pageId: `${requestedChapterId()}-artwork-1`, pageIndex: 1 },
+  );
   const book = useRef<BookHandle>(null);
   const stage = useRef<HTMLDivElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -141,10 +151,7 @@ export default function App() {
             ? savedPageIndex >= 0
               ? savedPageIndex
               : content.diaryPages?.length || content.artworkPages?.length
-                ? Math.max(
-                    0,
-                    nextPages.findIndex((page) => page.kind === 'diaryArt'),
-                  )
+                ? Math.max(0, nextPages.findIndex((page) => page.kind === 'diaryArt' || page.kind === 'artwork'))
                 : Math.max(0, Math.min(previous.pageIndex, nextPages.length - 1))
             : 0;
         setIndex(nextIndex);
@@ -157,6 +164,17 @@ export default function App() {
       cancelled = true;
     };
   }, [content]);
+
+  useEffect(() => {
+    const syncChapterFromUrl = () => {
+      const id = requestedChapterId();
+      if (id === chapterId) return;
+      savedPosition.current = { chapterId: id, pageId: `${id}-artwork-1`, pageIndex: 1 };
+      setChapterId(id);
+    };
+    window.addEventListener('popstate', syncChapterFromUrl);
+    return () => window.removeEventListener('popstate', syncChapterFromUrl);
+  }, [chapterId]);
 
   const onFlip = useCallback(
     (value: number) => {
@@ -178,6 +196,9 @@ export default function App() {
         notify(`「${target.title}」还在写给你的路上。`);
         return;
       }
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set('chapter', id);
+      window.history.pushState({}, '', nextUrl);
       setMenu(false);
       music.startReading();
       if (id === chapterId) {
@@ -249,13 +270,10 @@ export default function App() {
 
   const currentPage = pages[index];
   const gameFullscreen = currentPage?.kind === 'game';
-  const finishGame = useCallback(() => {
-    const ending = pages.findIndex((page) => page.kind === 'letter');
-    if (ending >= 0) book.current?.goTo(ending);
-  }, [pages]);
-  const exitGame = useCallback(() => {
-    const diary = pages.findIndex((page) => page.kind === 'diaryArt' || page.kind === 'intro');
-    book.current?.goTo(Math.max(0, diary));
+  const continueAfterGame = useCallback(() => {
+    const gameIndex = pages.findIndex((page) => page.kind === 'game');
+    const nextIndex = gameIndex + 1;
+    if (gameIndex >= 0 && nextIndex < pages.length) book.current?.goTo(nextIndex);
   }, [pages]);
   const previousGamePage = useRef(false);
   useEffect(() => {
@@ -313,8 +331,8 @@ export default function App() {
         <GameScreen
           src={currentPage.src}
           title={currentPage.title}
-          onComplete={finishGame}
-          onExit={exitGame}
+          onComplete={continueAfterGame}
+          onExit={continueAfterGame}
         />
       )}
       <div className="landscape-background" aria-hidden="true" />
@@ -540,19 +558,32 @@ export default function App() {
             ))}
           </div>
           <span className="eyebrow chapter-directory-label">全书八章</span>
-          {chapters.map((item) => (
-            <button
-              className={`drawer-chapter ${item.id === chapterId ? 'active' : ''}`}
-              key={item.id}
-              disabled={item.status !== 'published'}
-              onClick={() => selectChapter(item.id)}
-            >
-              <span>{String(item.number).padStart(2, '0')}</span>
-              <strong>{item.title}</strong>
-              <small>{item.subtitle}</small>
-              {item.status === 'published' ? <ArrowRight size={15} /> : <em>待更新</em>}
-            </button>
-          ))}
+          {chapters.map((item) =>
+            item.status === 'published' ? (
+              <a
+                className={`drawer-chapter ${item.id === chapterId ? 'active' : ''}`}
+                key={item.id}
+                href={`?chapter=${item.id}`}
+                aria-current={item.id === chapterId ? 'page' : undefined}
+                onClick={(event) => {
+                  event.preventDefault();
+                  selectChapter(item.id);
+                }}
+              >
+                <span>{String(item.number).padStart(2, '0')}</span>
+                <strong>{item.title}</strong>
+                <small>{item.subtitle}</small>
+                <ArrowRight size={15} />
+              </a>
+            ) : (
+              <button className="drawer-chapter" key={item.id} disabled>
+                <span>{String(item.number).padStart(2, '0')}</span>
+                <strong>{item.title}</strong>
+                <small>{item.subtitle}</small>
+                <em>待更新</em>
+              </button>
+            ),
+          )}
           <button
             className="restart-button"
             onClick={() => {

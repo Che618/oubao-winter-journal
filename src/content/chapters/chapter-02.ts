@@ -78,11 +78,30 @@ const chapter: ChapterContent = {
       photo(8, '孩子们坐在江边观看水面上的红嘴鸥', '文明观鸥，共赴冬日之约。'),
     ],
   },
+  album: [
+    {
+      id: 'huiqun-gallery',
+      title: '江边相逢',
+      photos: [
+        { src: asset('chapter-02/photo-01.webp'), alt: '红嘴鸥停在江面木桩上，步道上有行人', caption: '冬日汉江，人与鸥相逢。' },
+        { src: asset('chapter-02/photo-02.webp'), alt: '三只红嘴鸥在汉江上空飞翔', caption: '白羽迎着江风飞翔。' },
+        { src: asset('chapter-02/photo-03.webp'), alt: '红嘴鸥停在临江木栏杆上，背景是汉江与城市', caption: '把汉江冬日留在镜头里。' },
+        { src: asset('chapter-02/photo-04.webp'), alt: '一只红嘴鸥贴近水面飞行', caption: '贴着水面，轻轻掠过。' },
+        { src: asset('chapter-02/photo-05.webp'), alt: '成群红嘴鸥在汉江水面和栖息木桩附近活动', caption: '给鸥群留出自在活动的空间。' },
+        { src: asset('chapter-02/photo-06.webp'), alt: '红嘴鸥飞过汉江岸边的垂柳', caption: '柳色与白羽相映。' },
+        { src: asset('chapter-02/photo-07.webp'), alt: '市民沿汉江岸边观鸥，城市楼宇位于对岸', caption: '有序守望，让人与鸥共享江岸。' },
+        { src: asset('chapter-02/photo-08.webp'), alt: '孩子们坐在江边观看水面上的红嘴鸥', caption: '文明观鸥，共赴冬日之约。' },
+      ],
+    },
+  ],
   game: {
     src: asset('game/ouou-find-differences/index.html'),
     title: '鸥鸥找不同',
   },
-  ending: { text: '让我们一起守望汉江边的冬日约定。' },
+  ending: {
+    text: '让我们一起守望汉江边的冬日约定。',
+    nextChapterId: 'chapter-03',
+  },
 };
 
 export default chapter;

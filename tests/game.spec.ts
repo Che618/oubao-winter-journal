@@ -59,7 +59,7 @@ for (const viewport of [
       height: viewport.height,
     });
     await expect(game.locator('.cover-image')).toBeVisible();
-    const returnToDiary = game.getByRole('button', { name: '返回主页日记页' });
+    const returnToDiary = page.getByRole('button', { name: '返回章节继续阅读' });
     await expect(returnToDiary).toBeVisible();
     const backBounds = await returnToDiary.boundingBox();
     expect(backBounds?.width).toBeGreaterThanOrEqual(44);
@@ -75,10 +75,10 @@ for (const viewport of [
     await returnToDiary.click();
     await expect(page.locator('.game-screen-overlay')).toHaveCount(0);
     await expect(page.locator('.app-shell')).toHaveAttribute('data-game-fullscreen', 'false');
-    await expect(page.locator('.reading-position')).toContainText('鸥宝日记');
+    await expect(page.locator('.reading-position')).toContainText('江边悄悄话');
     await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
       'data-page-kind',
-      'diaryArt',
+      'letter',
     );
     await expect(page.locator('.site-header')).toBeVisible();
     await expect(page.locator('.reader-controls')).toBeVisible();
@@ -94,7 +94,7 @@ for (const viewport of [
     });
     await game.locator('#startBtn').click();
     await expect(game.locator('#departure')).toHaveClass(/active/);
-    await expect(returnToDiary).toBeHidden();
+    await expect(returnToDiary).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
     await expect(game.locator('body')).toHaveAttribute('data-game-started', 'true');
     expect(await page.locator('.game-screen-overlay iframe').boundingBox()).toEqual({

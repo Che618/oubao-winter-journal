@@ -287,7 +287,7 @@ test('改变屏幕尺寸保持阅读区域，重建翻书实例不报错', async
   expect(errors).toEqual([]);
 });
 
-test('目录可切换到正式第二章，并按指定顺序阅读日记原画、视频、报道与游戏', async ({ page }) => {
+test('目录可切换到正式第二章，并按原画、视频、报道、相簿、游戏的顺序阅读', async ({ page }) => {
   await ready(page);
   await page.getByRole('button', { name: '打开全书目录' }).click();
   await page.locator('.drawer-chapter').filter({ hasText: '汇群' }).click();
@@ -317,10 +317,46 @@ test('目录可切换到正式第二章，并按指定顺序阅读日记原画�
     '文明观鸥成汉江冬日新风尚',
   );
   await expect(page.locator('.book-page[aria-hidden="false"] .article-flow img').first()).toBeVisible();
+  await goTo(page, '汉江影像');
+  await expect(page.locator('.book-page[aria-hidden="false"] .album-carousel figure')).toHaveCount(8);
   await goTo(page, '鸥鸥找不同');
   await expect(page.locator('.app-shell')).toHaveAttribute('data-game-fullscreen', 'true');
   await expect(page.locator('.game-screen-overlay iframe')).toHaveAttribute(
     'src',
     /ouou-find-differences\/index\.html$/,
+  );
+  await page.getByRole('button', { name: '返回章节继续阅读' }).click();
+  await expect(page.locator('.game-screen-overlay')).toHaveCount(0);
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-page-id',
+    'chapter-02-letter',
+  );
+  await expect(page.locator('.next-chapter-note')).toContainText('蓄翼');
+});
+
+test('章节直达链接可从 URL 打开第二章，并能通过浏览器返回切回上一章', async ({ page }) => {
+  await page.goto('/?chapter=chapter-02');
+  await page.locator('.flip-engine[data-ready="true"]').waitFor();
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-page-id',
+    'chapter-02-artwork-1',
+  );
+  await expect(page.locator('.reading-position')).toContainText('汇群');
+  await page.goto('/');
+  await ready(page);
+  await page.getByRole('button', { name: '打开全书目录' }).click();
+  const chapterLink = page.locator('.drawer-chapter[href="?chapter=chapter-02"]');
+  await expect(chapterLink).toHaveAttribute('href', '?chapter=chapter-02');
+  await chapterLink.click();
+  await expect(page).toHaveURL(/\?chapter=chapter-02$/);
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-page-id',
+    'chapter-02-artwork-1',
+  );
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-page-id',
+    'chapter-01-diary-art-1',
   );
 });

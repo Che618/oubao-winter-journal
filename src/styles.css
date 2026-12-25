@@ -1340,6 +1340,8 @@ dialog::backdrop {
   border-bottom: 1px solid #bdad8c44;
   text-align: left;
   color: #81907a;
+  text-decoration: none;
+  cursor: pointer;
 }
 .drawer-chapter > span {
   font:

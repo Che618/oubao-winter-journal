@@ -166,6 +166,27 @@
   border: 0;
   background: #f7efdf;
 }
+.game-return-reading {
+  position: absolute;
+  z-index: 1;
+  top: max(58px, calc(env(safe-area-inset-top) + 48px));
+  left: max(12px, env(safe-area-inset-left));
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #c9bfa9;
+  border-radius: 999px;
+  color: #51483c;
+  background: rgb(255 253 247 / 94%);
+  box-shadow: 0 3px 12px rgb(45 41 36 / 16%);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+}
 .app-shell[data-ending-art='true'] .book-stage {
   background-image: var(--ending-scene);
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { ArrowLeft } from 'lucide-react';
 
 /** Keep the live game outside the transformed flip-book DOM, so every viewport pixel is covered. */
 export function GameScreen({
@@ -30,6 +31,10 @@ export function GameScreen({
 
   return (
     <div className="game-screen-overlay" role="region" aria-label="汉中暖冬游戏全屏界面">
+      <button className="game-return-reading" type="button" onClick={onExit}>
+        <ArrowLeft size={16} />
+        返回章节继续阅读
+      </button>
       <iframe
         ref={frame}
         src={src}
