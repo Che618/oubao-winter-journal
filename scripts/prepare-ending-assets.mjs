@@ -132,10 +132,26 @@ for (const [file, name, alt, animation, search, sizes] of [
   layers.push({ src: `chapter-01/ending/${name}.webp`, x, y, width, height, alt, animation });
 }
 const background = path.join(source, '框架背景页.png');
-await sharp(background)
-  .resize({ width: 1200 })
+const sceneOutput = path.join(destination, 'scene.webp');
+const sceneBase = await sharp(background).resize({ width: 1200 }).png().toBuffer();
+// The supplied chapter ending artwork predates chapter two and contains the baked-in
+// label “待更新”. Retouch that label while keeping the paper texture and arrow intact.
+const scenePatch = await sharp(sceneBase)
+  .extract({ left: 535, top: 1435, width: 210, height: 110 })
+  .png()
+  .toBuffer();
+const updatedLabel = Buffer.from(
+  `<svg width="210" height="110" xmlns="http://www.w3.org/2000/svg"><text x="0" y="71" fill="#7da39a" font-family="Microsoft YaHei, sans-serif" font-size="42">已更新</text></svg>`,
+);
+const finalScene = await sharp(sceneBase)
+  .composite([
+    { input: scenePatch, left: 320, top: 1435 },
+    { input: updatedLabel, left: 320, top: 1435 },
+  ])
   .webp({ quality: 94, effort: 6 })
-  .toFile(path.join(destination, 'scene.webp'));
+  .toBuffer();
+const fs = await import('node:fs/promises');
+await fs.writeFile(sceneOutput, finalScene);
 await sharp(background)
   .extract({ left: paper.x, top: paper.y, width: paper.width, height: paper.height })
   .resize({ width: 1000 })
