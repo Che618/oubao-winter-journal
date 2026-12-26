@@ -289,9 +289,10 @@ for (const viewport of [
     await expect(page.locator('.reading-position')).toContainText('全书目录');
     expect(await page.locator('.book-size').boundingBox()).toEqual(coverFrame);
     const contents = page.locator('.book-page[aria-hidden="false"] .artwork-contents');
-    await expect(contents.locator('.contents-art-row')).toHaveCount(8);
+    await expect(contents.locator('.contents-art-row')).toHaveCount(7);
     await expect(contents.locator('.contents-chapter-pending')).toHaveCount(6);
-    await expect(contents.locator('.contents-chapter-arrow')).toHaveCount(2);
+    await expect(contents.locator('.contents-chapter-arrow')).toHaveCount(1);
+    await expect(contents.locator('[data-chapter-id="chapter-02"]')).toHaveCount(0);
     await expect
       .poll(() =>
         contents

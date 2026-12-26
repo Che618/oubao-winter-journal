@@ -32,6 +32,7 @@ const chapter: ChapterContent = {
       alt: '第二期汇群游戏衔接页：慧眼识鸥，共赴冬日之约。',
     },
   ],
+  chapterContents: true,
   opening: {
     title: '江边来了一群人',
     paragraphs: ['鸥群陆续抵达汉江，江边也迎来了许多观鸥的人。'],
@@ -154,6 +155,7 @@ const chapter: ChapterContent = {
   },
   ending: {
     text: '让我们一起守望汉江边的冬日约定。',
+    previousChapterId: 'chapter-01',
     nextChapterId: 'chapter-03',
   },
 };

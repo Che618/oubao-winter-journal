@@ -38,6 +38,11 @@ export const chapters: ChapterSummary[] = [
   },
 ];
 
+/** Chapter two is reached from chapter one's ending, rather than its directory. */
+export function directoryChapters(currentId: string) {
+  return chapters.filter((chapter) => currentId !== 'chapter-01' || chapter.id !== 'chapter-02');
+}
+
 export function getChapter(id: string): ChapterSummary {
   return chapters.find((chapter) => chapter.id === id) ?? chapters[0];
 }

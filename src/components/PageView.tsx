@@ -13,7 +13,7 @@ import {
   Compass,
   Image as ImageIcon,
 } from 'lucide-react';
-import { chapters, getChapter } from '../content/chapters';
+import { directoryChapters, getChapter } from '../content/chapters';
 import {
   asset,
   type BookPage,
@@ -40,7 +40,16 @@ export interface PageViewProps {
   notify: (text: string) => void;
   openImage: (src: string, alt: string) => void;
   navigate: (
-    section: 'cover' | 'diary' | 'video' | 'article' | 'album' | 'journey' | 'letter',
+    section:
+      | 'cover'
+      | 'diary'
+      | 'artwork'
+      | 'video'
+      | 'article'
+      | 'album'
+      | 'journey'
+      | 'game'
+      | 'letter',
   ) => void;
 }
 
@@ -115,40 +124,42 @@ function ArtworkContents({
       <h2 className="sr-only">全书八章</h2>
       <img className="contents-scene-preload" data-src={config.scene} alt="" aria-hidden="true" />
       <nav aria-label="全书章节目录">
-        {config.rows.map((row) => {
-          const chapter = getChapter(row.chapterId);
-          const current = chapter.id === summary.id;
-          const published = chapter.status === 'published';
-          return (
-            <button
-              key={row.chapterId}
-              className="contents-art-row"
-              data-chapter-id={row.chapterId}
-              aria-current={current ? 'page' : undefined}
-              aria-label={`第${chapter.number}章 ${chapter.title} ${chapter.subtitle}${published ? '，进入本章' : '，待更新'}`}
-              disabled={!published}
-              style={position(row.bounds)}
-              onClick={() => (current ? next() : selectChapter(row.chapterId))}
-            >
-              <img
-                className="contents-chapter-art"
-                data-src={row.artwork.src}
-                alt=""
-                aria-hidden="true"
-                decoding="async"
-                style={position(row.artwork, row.bounds)}
-              />
-              <img
-                className={published ? 'contents-chapter-arrow' : 'contents-chapter-pending'}
-                data-src={published ? config.arrow : config.pending}
-                alt=""
-                aria-hidden="true"
-                decoding="async"
-                style={position(published ? row.action : row.pending, row.bounds)}
-              />
-            </button>
-          );
-        })}
+        {config.rows
+          .filter((row) => directoryChapters(summary.id).some((item) => item.id === row.chapterId))
+          .map((row, index) => {
+            const chapter = getChapter(row.chapterId);
+            const current = chapter.id === summary.id;
+            const published = chapter.status === 'published';
+            return (
+              <button
+                key={row.chapterId}
+                className="contents-art-row"
+                data-chapter-id={row.chapterId}
+                aria-current={current ? 'page' : undefined}
+                aria-label={`第${chapter.number}章 ${chapter.title} ${chapter.subtitle}${published ? '，进入本章' : '，待更新'}`}
+                disabled={!published}
+                style={position({ ...row.bounds, y: config.rows[index].bounds.y })}
+                onClick={() => (current ? next() : selectChapter(row.chapterId))}
+              >
+                <img
+                  className="contents-chapter-art"
+                  data-src={row.artwork.src}
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  style={position(row.artwork, row.bounds)}
+                />
+                <img
+                  className={published ? 'contents-chapter-arrow' : 'contents-chapter-pending'}
+                  data-src={published ? config.arrow : config.pending}
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  style={position(published ? row.action : row.pending, row.bounds)}
+                />
+              </button>
+            );
+          })}
       </nav>
       <button
         className="contents-art-restart"
@@ -480,6 +491,14 @@ function CommentsInvitation({
         </p>
         <span>一江相逢，也想听听你的故事。</span>
       </div>
+      {chapter.ending.previousChapterId && (
+        <button
+          className="previous-chapter-link"
+          onClick={() => selectChapter(chapter.ending.previousChapterId!)}
+        >
+          返回第一章 · 先至 <ArrowRight size={14} />
+        </button>
+      )}
       <div className="next-chapter-note">
         <span className="eyebrow">把下一页，留给下一次相遇</span>
         <p>“{chapter.ending.text}”</p>
@@ -581,6 +600,42 @@ export function PageView(props: PageViewProps) {
         />
       ) : null;
       break;
+    case 'chapterContents': {
+      const links = [
+        { section: 'diary', title: '鸥宝日记' },
+        { section: 'artwork', title: '文明观鸥指南' },
+        { section: 'video', title: '影像日记' },
+        { section: 'article', title: '江边剪报' },
+        { section: 'album', title: '汉江影像' },
+        { section: 'game', title: '鸥鸥找不同' },
+        { section: 'letter', title: '江边悄悄话' },
+      ] as const;
+      content = (
+        <div className="page-inner chapter-contents-inner" data-no-flip>
+          <div className="eyebrow">CONTENTS · 第{summary.number}章</div>
+          <h2>{summary.title} · 本章目录</h2>
+          <p className="soft-copy">{summary.subtitle}</p>
+          <nav className="local-contents-links" aria-label="本章阅读目录">
+            {links.map((link, i) => (
+              <button key={link.section} onClick={() => props.navigate(link.section)}>
+                <span>{String(i + 1).padStart(2, '0')}</span>
+                <strong>{link.title}</strong>
+                <ArrowRight size={14} />
+              </button>
+            ))}
+          </nav>
+          {chapter.ending.previousChapterId && (
+            <button
+              className="previous-chapter-link"
+              onClick={() => selectChapter(chapter.ending.previousChapterId!)}
+            >
+              返回第一章 · 先至 <ArrowRight size={14} />
+            </button>
+          )}
+        </div>
+      );
+      break;
+    }
     case 'contents':
       if (chapter.contentsDesign) {
         const links = [
@@ -623,7 +678,7 @@ export function PageView(props: PageViewProps) {
             一页页收藏。
           </h2>
           <div className="toc-list">
-            {chapters.map((item) => (
+            {directoryChapters(summary.id).map((item) => (
               <button
                 key={item.id}
                 className={`toc-row ${item.id === summary.id ? 'current' : ''}`}

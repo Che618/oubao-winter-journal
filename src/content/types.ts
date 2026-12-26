@@ -23,6 +23,8 @@ export interface ChapterContent {
   diaryPages?: { src: string; alt: string; footprints?: string[] }[];
   /** Chapter-specific designed pages that precede the video section. */
   artworkPages?: { src: string; alt: string }[];
+  /** A chapter-local directory inserted after the opening page. */
+  chapterContents?: boolean;
   album?: { id: string; title: string; photos: { src: string; alt: string; caption: string }[] }[];
   /** 可选的角色插画，在章节横向相簿末尾一起浏览。 */
   galleryExtras?: { src: string; alt: string; caption: string }[];
@@ -62,7 +64,12 @@ export interface ChapterContent {
   game?: { src: string; title: string; returnAfterCompleteOnly?: boolean };
   /** 后续小课堂、拼图等在此注册，不必改动翻书逻辑。 */
   activities?: ActivityConfig[];
-  ending: { text: string; nextChapterId?: string; artwork?: ChapterEndingArtwork };
+  ending: {
+    text: string;
+    nextChapterId?: string;
+    previousChapterId?: string;
+    artwork?: ChapterEndingArtwork;
+  };
 }
 
 export interface MigrationMapConfig {
@@ -150,6 +157,7 @@ export type BookPage =
         | 'cover'
         | 'contents'
         | 'contentsArt'
+        | 'chapterContents'
         | 'intro'
         | 'video'
         | 'journey'

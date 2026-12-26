@@ -287,10 +287,25 @@ test('改变屏幕尺寸保持阅读区域，重建翻书实例不报错', async
   expect(errors).toEqual([]);
 });
 
-test('目录可切换到正式第二章，并按原画、视频、报道、相簿、游戏的顺序阅读', async ({ page }) => {
+test('第二章从封面、日记、本章目录开始，再按原画、视频、报道、相簿、游戏顺序阅读', async ({
+  page,
+}) => {
   await ready(page);
   await page.getByRole('button', { name: '打开全书目录' }).click();
-  await page.locator('.drawer-chapter').filter({ hasText: '汇群' }).click();
+  await expect(page.locator('.drawer-chapter').filter({ hasText: '汇群' })).toHaveCount(0);
+  await page
+    .locator('.section-tabs')
+    .getByRole('button', { name: '江边悄悄话', exact: true })
+    .click();
+  await page
+    .locator('.book-page[aria-hidden="false"]')
+    .getByRole('button', { name: '下一章 · 汇群' })
+    .click();
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-page-id',
+    'cover',
+  );
+  await page.getByRole('button', { name: '翻开我们的故事' }).click();
   await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
     'data-page-id',
     'chapter-02-artwork-1',
@@ -300,6 +315,14 @@ test('目录可切换到正式第二章，并按原画、视频、报道、相�
     'cover',
   );
   for (let i = 2; i <= 5; i++) {
+    if (i === 2) {
+      await page.getByRole('button', { name: '下一页', exact: true }).click();
+      await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+        'data-page-id',
+        'chapter-02-contents',
+      );
+      await expect(page.getByRole('navigation', { name: '本章阅读目录' })).toBeVisible();
+    }
     await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
       'data-page-id',
@@ -373,29 +396,31 @@ test('目录可切换到正式第二章，并按原画、视频、报道、相�
   await expect(page.locator('.next-chapter-note')).toContainText('蓄翼');
 });
 
-test('章节直达链接可从 URL 打开第二章，并能通过浏览器返回切回上一章', async ({ page }) => {
+test('第二章直达链接先显示封面，通过本章目录可返回第一章，浏览器后退恢复第二章', async ({
+  page,
+}) => {
   await page.goto('/?chapter=chapter-02');
   await page.locator('.flip-engine[data-ready="true"]').waitFor();
   await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
     'data-page-id',
-    'chapter-02-artwork-1',
+    'cover',
   );
+  await page.getByRole('button', { name: '翻开我们的故事' }).click();
   await expect(page.locator('.reading-position')).toContainText('汇群');
-  await page.goto('/');
-  await ready(page);
-  await page.getByRole('button', { name: '打开全书目录' }).click();
-  const chapterLink = page.locator('.drawer-chapter[href="?chapter=chapter-02"]');
-  await expect(chapterLink).toHaveAttribute('href', '?chapter=chapter-02');
-  await chapterLink.click();
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await page
+    .locator('.book-page[aria-hidden="false"]')
+    .getByRole('button', { name: '返回第一章 · 先至' })
+    .click();
+  await expect(page).toHaveURL(/\?chapter=chapter-01$/);
+  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+    'data-page-id',
+    'cover',
+  );
+  await page.goBack();
   await expect(page).toHaveURL(/\?chapter=chapter-02$/);
   await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
     'data-page-id',
-    'chapter-02-artwork-1',
-  );
-  await page.goBack();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
-    'data-page-id',
-    'chapter-01-diary-art-1',
+    'cover',
   );
 });

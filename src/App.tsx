@@ -15,7 +15,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { chapters, getChapter, loadChapter } from './content/chapters';
+import { chapters, directoryChapters, getChapter, loadChapter } from './content/chapters';
 import { asset, type BookPage, type ChapterContent } from './content/types';
 import { buildPages } from './book/paginate';
 import { readSaved, saveLocal, type ReadingPosition } from './book/storage';
@@ -32,6 +32,7 @@ const pageNames: Record<BookPage['kind'], string> = {
   album: '汉江影像',
   contents: '目录',
   contentsArt: '全书目录',
+  chapterContents: '本章目录',
   intro: '认识鸥宝',
   flow: '日记',
   video: '影像日记',
@@ -68,11 +69,7 @@ export default function App() {
   const savedPosition = useRef<ReadingPosition | null>(
     requestedChapterId() === chapters[0].id
       ? null
-      : {
-          chapterId: requestedChapterId(),
-          pageId: `${requestedChapterId()}-artwork-1`,
-          pageIndex: 1,
-        },
+      : { chapterId: requestedChapterId(), pageId: 'cover', pageIndex: 0 },
   );
   const book = useRef<BookHandle>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -178,7 +175,8 @@ export default function App() {
     const syncChapterFromUrl = () => {
       const id = requestedChapterId();
       if (id === chapterId) return;
-      savedPosition.current = { chapterId: id, pageId: `${id}-artwork-1`, pageIndex: 1 };
+      savedPosition.current = { chapterId: id, pageId: 'cover', pageIndex: 0 };
+      setPages([]);
       setChapterId(id);
     };
     window.addEventListener('popstate', syncChapterFromUrl);
@@ -211,13 +209,10 @@ export default function App() {
       setMenu(false);
       music.startReading();
       if (id === chapterId) {
-        const first = pages.findIndex(
-          (page) => page.kind === 'diaryArt' || page.kind === 'artwork' || page.kind === 'intro',
-        );
-        book.current?.goTo(Math.max(0, first));
+        book.current?.goTo(0);
       } else {
-        const firstPageId = target.status === 'published' ? `${id}-artwork-1` : `${id}-intro`;
-        savedPosition.current = { chapterId: id, pageId: firstPageId, pageIndex: 1 };
+        const firstPageId = 'cover';
+        savedPosition.current = { chapterId: id, pageId: firstPageId, pageIndex: 0 };
         setPages([]);
         setChapterId(id);
       }
@@ -517,7 +512,7 @@ export default function App() {
           从一江相逢，到一年之约 <span>·</span> 鸥宝在汉中
         </p>
       </footer>
-      {resume && index === 0 && pages.length > 0 && (
+      {resume && resume.chapterId === chapterId && index === 0 && pages.length > 0 && (
         <button className="resume-reading" onClick={continueReading}>
           <BookOpen size={14} /> 继续上次的阅读
           <ChevronRight size={14} />
@@ -568,7 +563,7 @@ export default function App() {
             ))}
           </div>
           <span className="eyebrow chapter-directory-label">全书八章</span>
-          {chapters.map((item) =>
+          {directoryChapters(chapterId).map((item) =>
             item.status === 'published' ? (
               <a
                 className={`drawer-chapter ${item.id === chapterId ? 'active' : ''}`}

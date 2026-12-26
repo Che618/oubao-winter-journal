@@ -35,12 +35,17 @@ export function buildPages(chapter: ChapterContent): BookPage[] {
   const pages: BookPage[] = [{ id: 'cover', kind: 'cover' }];
   if (chapter.artworkPages?.length) {
     pages.push(
-      ...chapter.artworkPages.map((artwork, index) => ({
-        id: `${chapter.id}-artwork-${index + 1}`,
-        kind: 'artwork' as const,
-        artwork: artwork.src,
-        alt: artwork.alt,
-      })),
+      ...chapter.artworkPages.flatMap((artwork, index): BookPage[] => [
+        {
+          id: `${chapter.id}-artwork-${index + 1}`,
+          kind: 'artwork',
+          artwork: artwork.src,
+          alt: artwork.alt,
+        },
+        ...(index === 0 && chapter.chapterContents
+          ? [{ id: `${chapter.id}-contents`, kind: 'chapterContents' as const }]
+          : []),
+      ]),
       { id: `${chapter.id}-video`, kind: 'video' },
     );
   } else if (designedDiary) {

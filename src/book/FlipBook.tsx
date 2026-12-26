@@ -186,8 +186,12 @@ export const FlipBook = forwardRef<BookHandle, Props>(function FlipBook(props, r
                   item.kind === 'flow'
                     ? item.section === section
                     : section === 'diary'
-                      ? item.kind === 'diaryArt' || item.kind === 'intro'
-                      : item.kind === section,
+                      ? item.kind === 'diaryArt' ||
+                        item.kind === 'intro' ||
+                        (item.kind === 'artwork' && item.id.endsWith('-artwork-1'))
+                      : section === 'artwork'
+                        ? item.kind === 'artwork' && item.id.endsWith('-artwork-2')
+                        : item.kind === section,
                 );
                 if (target >= 0) {
                   live.current.onRead();
