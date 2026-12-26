@@ -43,7 +43,7 @@ export function buildPages(chapter: ChapterContent): BookPage[] {
           alt: artwork.alt,
         },
         ...(index === 0 && chapter.chapterContents
-          ? [{ id: `${chapter.id}-contents`, kind: 'chapterContents' as const }]
+          ? [{ id: `${chapter.id}-contents`, kind: 'contentsArt' as const }]
           : []),
       ]),
       { id: `${chapter.id}-video`, kind: 'video' },

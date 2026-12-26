@@ -287,12 +287,12 @@ test('改变屏幕尺寸保持阅读区域，重建翻书实例不报错', async
   expect(errors).toEqual([]);
 });
 
-test('第二章从封面、日记、本章目录开始，再按原画、视频、报道、相簿、游戏顺序阅读', async ({
+test('第二章从封面、日记、全书目录开始，再按原画、视频、报道、相簿、游戏顺序阅读', async ({
   page,
 }) => {
   await ready(page);
   await page.getByRole('button', { name: '打开全书目录' }).click();
-  await expect(page.locator('.drawer-chapter').filter({ hasText: '汇群' })).toHaveCount(0);
+  await expect(page.locator('.drawer-chapter').filter({ hasText: '汇群' })).toHaveCount(1);
   await page
     .locator('.section-tabs')
     .getByRole('button', { name: '江边悄悄话', exact: true })
@@ -321,7 +321,11 @@ test('第二章从封面、日记、本章目录开始，再按原画、视频�
         'data-page-id',
         'chapter-02-contents',
       );
-      await expect(page.getByRole('navigation', { name: '本章阅读目录' })).toBeVisible();
+      const contents = page.locator('.book-page[aria-hidden="false"] .artwork-contents');
+      await expect(contents).toBeVisible();
+      await expect(contents.locator('.contents-art-row')).toHaveCount(8);
+      await expect(contents.locator('.contents-chapter-arrow')).toHaveCount(2);
+      await expect(contents.locator('.contents-chapter-pending')).toHaveCount(6);
     }
     await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
@@ -396,7 +400,7 @@ test('第二章从封面、日记、本章目录开始，再按原画、视频�
   await expect(page.locator('.next-chapter-note')).toContainText('蓄翼');
 });
 
-test('第二章直达链接先显示封面，通过本章目录可返回第一章，浏览器后退恢复第二章', async ({
+test('第二章直达链接先显示封面，通过全书目录可返回第一章，浏览器后退恢复第二章', async ({
   page,
 }) => {
   await page.goto('/?chapter=chapter-02');
@@ -409,8 +413,7 @@ test('第二章直达链接先显示封面，通过本章目录可返回第一�
   await expect(page.locator('.reading-position')).toContainText('汇群');
   await page.getByRole('button', { name: '下一页', exact: true }).click();
   await page
-    .locator('.book-page[aria-hidden="false"]')
-    .getByRole('button', { name: '返回第一章 · 先至' })
+    .locator('.book-page[aria-hidden="false"] .contents-art-row[data-chapter-id="chapter-01"]')
     .click();
   await expect(page).toHaveURL(/\?chapter=chapter-01$/);
   await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(

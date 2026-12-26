@@ -1,4 +1,5 @@
 import { asset, type ChapterContent, type ContentBlock } from '../types';
+import { bookContents } from '../bookContents';
 
 const p = (text: string): ContentBlock => ({ type: 'paragraph', text });
 const photo = (number: number, alt: string, caption: string): ContentBlock => ({
@@ -10,6 +11,7 @@ const photo = (number: number, alt: string, caption: string): ContentBlock => ({
 
 const chapter: ChapterContent = {
   id: 'chapter-02',
+  bookContents,
   artworkPages: [
     {
       src: asset('chapter-02/diary-page.webp'),

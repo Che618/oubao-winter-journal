@@ -124,42 +124,42 @@ function ArtworkContents({
       <h2 className="sr-only">全书八章</h2>
       <img className="contents-scene-preload" data-src={config.scene} alt="" aria-hidden="true" />
       <nav aria-label="全书章节目录">
-        {config.rows
-          .filter((row) => directoryChapters(summary.id).some((item) => item.id === row.chapterId))
-          .map((row, index) => {
-            const chapter = getChapter(row.chapterId);
-            const current = chapter.id === summary.id;
-            const published = chapter.status === 'published';
-            return (
-              <button
-                key={row.chapterId}
-                className="contents-art-row"
-                data-chapter-id={row.chapterId}
-                aria-current={current ? 'page' : undefined}
-                aria-label={`第${chapter.number}章 ${chapter.title} ${chapter.subtitle}${published ? '，进入本章' : '，待更新'}`}
-                disabled={!published}
-                style={position({ ...row.bounds, y: config.rows[index].bounds.y })}
-                onClick={() => (current ? next() : selectChapter(row.chapterId))}
-              >
-                <img
-                  className="contents-chapter-art"
-                  data-src={row.artwork.src}
-                  alt=""
-                  aria-hidden="true"
-                  decoding="async"
-                  style={position(row.artwork, row.bounds)}
-                />
-                <img
-                  className={published ? 'contents-chapter-arrow' : 'contents-chapter-pending'}
-                  data-src={published ? config.arrow : config.pending}
-                  alt=""
-                  aria-hidden="true"
-                  decoding="async"
-                  style={position(published ? row.action : row.pending, row.bounds)}
-                />
-              </button>
-            );
-          })}
+        {config.rows.map((row) => {
+          const chapter = getChapter(row.chapterId);
+          const current = chapter.id === summary.id;
+          const published =
+            directoryChapters(summary.id).find((item) => item.id === chapter.id)?.status ===
+            'published';
+          return (
+            <button
+              key={row.chapterId}
+              className="contents-art-row"
+              data-chapter-id={row.chapterId}
+              aria-current={current ? 'page' : undefined}
+              aria-label={`第${chapter.number}章 ${chapter.title} ${chapter.subtitle}${published ? '，进入本章' : '，待更新'}`}
+              disabled={!published}
+              style={position(row.bounds)}
+              onClick={() => (current ? next() : selectChapter(row.chapterId))}
+            >
+              <img
+                className="contents-chapter-art"
+                data-src={row.artwork.src}
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                style={position(row.artwork, row.bounds)}
+              />
+              <img
+                className={published ? 'contents-chapter-arrow' : 'contents-chapter-pending'}
+                data-src={published ? config.arrow : config.pending}
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                style={position(published ? row.action : row.pending, row.bounds)}
+              />
+            </button>
+          );
+        })}
       </nav>
       <button
         className="contents-art-restart"

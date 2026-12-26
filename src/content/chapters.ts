@@ -38,9 +38,18 @@ export const chapters: ChapterSummary[] = [
   },
 ];
 
-/** Chapter two is reached from chapter one's ending, rather than its directory. */
+/**
+ * Keep the artwork directory fixed at all eight rows. Chapter two becomes
+ * available from its own directory while chapter one still presents it as an
+ * upcoming entry, so the first chapter's directory remains a snapshot of the
+ * story at that point.
+ */
 export function directoryChapters(currentId: string) {
-  return chapters.filter((chapter) => currentId !== 'chapter-01' || chapter.id !== 'chapter-02');
+  return chapters.map((chapter) =>
+    currentId === 'chapter-01' && chapter.id === 'chapter-02'
+      ? { ...chapter, status: 'upcoming' as const }
+      : chapter,
+  );
 }
 
 export function getChapter(id: string): ChapterSummary {
