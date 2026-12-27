@@ -57,7 +57,6 @@ const chapter: ChapterContent = {
   },
   article: {
     title: '一江鸥影引客来',
-    titleArtwork: asset('chapter-02/article-title.webp'),
     subtitle: '文明观鸥成汉江冬日新风尚',
     author: '记者 张玉文',
     blocks: [

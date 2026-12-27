@@ -109,5 +109,28 @@ export function buildPages(chapter: ChapterContent): BookPage[] {
     { id: `${chapter.id}-letter`, kind: 'letter' },
     { id: `${chapter.id}-back-cover`, kind: 'backCover' },
   );
+  if (chapter.id === 'chapter-02') {
+    const desiredOrder = [
+      'cover',
+      'chapter-02-artwork-1',
+      'chapter-02-contents',
+      'chapter-02-article-1',
+      'chapter-02-video',
+      'chapter-02-album-all',
+      'chapter-02-artwork-2',
+      'chapter-02-artwork-3',
+      'chapter-02-artwork-4',
+      'chapter-02-artwork-5',
+      'chapter-02-game',
+      'chapter-02-letter',
+      'chapter-02-back-cover',
+    ];
+    const byId = new Map(pages.map((page) => [page.id, page]));
+    pages.splice(
+      0,
+      pages.length,
+      ...desiredOrder.map((id) => byId.get(id)).filter((page): page is BookPage => !!page),
+    );
+  }
   return pages;
 }

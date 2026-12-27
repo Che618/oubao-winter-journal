@@ -169,23 +169,42 @@
 .game-return-reading {
   position: absolute;
   z-index: 1;
-  top: max(58px, calc(env(safe-area-inset-top) + 48px));
-  left: max(12px, env(safe-area-inset-left));
+  top: max(64px, calc(env(safe-area-inset-top) + 52px));
+  left: max(16px, env(safe-area-inset-left));
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid #c9bfa9;
-  border-radius: 999px;
-  color: #51483c;
-  background: rgb(255 253 247 / 94%);
-  box-shadow: 0 3px 12px rgb(45 41 36 / 16%);
+  gap: 10px;
+  min-height: 58px;
+  padding: 8px 15px 8px 13px;
+  border: 2px solid rgb(255 255 255 / 80%);
+  border-radius: 16px;
+  color: #fffdf7;
+  background: #315a51;
+  box-shadow: 0 5px 18px rgb(18 44 38 / 38%), 0 0 0 4px rgb(255 253 247 / 45%);
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
+}
+.game-return-reading span {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+}
+.game-return-reading small {
+  color: rgb(255 253 247 / 78%);
+  font-size: 10px;
+  font-weight: 400;
+}
+.game-return-reading.is-complete {
+  background: #b9684e;
+  border-color: #fff8e9;
+  box-shadow: 0 6px 20px rgb(92 42 29 / 42%), 0 0 0 5px rgb(255 248 233 / 55%);
+}
+.game-return-reading:focus-visible {
+  outline: 3px solid #f6d98f;
+  outline-offset: 4px;
 }
 .app-shell[data-ending-art='true'] .book-stage {
   background-image: var(--ending-scene);

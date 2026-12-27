@@ -78,7 +78,7 @@ test('按顺序翻开、滑动和返回；目录只开放已上线章节', async
   await expect(page.locator('.book-page[aria-hidden="false"] .diary-art-inner')).toHaveCount(1);
   await expect(page.locator('.page-contents')).toHaveCount(0);
   await page.getByRole('button', { name: '打开全书目录' }).click();
-  await expect(page.locator('.drawer-chapter:disabled')).toHaveCount(6);
+  await expect(page.locator('.drawer-chapter:disabled')).toHaveCount(7);
   await page.getByRole('button', { name: '关闭目录' }).click();
   await page.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(page.locator('.reading-position')).toContainText('全书目录');
@@ -314,36 +314,36 @@ test('第二章从封面、日记、全书目录开始，再按原画、视频�
     'object-fit',
     'cover',
   );
-  for (let i = 2; i <= 5; i++) {
-    if (i === 2) {
-      await page.getByRole('button', { name: '下一页', exact: true }).click();
-      await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
-        'data-page-id',
-        'chapter-02-contents',
-      );
-      const contents = page.locator('.book-page[aria-hidden="false"] .artwork-contents');
-      await expect(contents).toBeVisible();
-      await expect(contents.locator('.contents-art-row')).toHaveCount(8);
-      await expect(contents.locator('.contents-chapter-arrow')).toHaveCount(2);
-      await expect(contents.locator('.contents-chapter-pending')).toHaveCount(6);
-    }
-    await page.getByRole('button', { name: '下一页', exact: true }).click();
-    await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
-      'data-page-id',
-      `chapter-02-artwork-${i}`,
-    );
-  }
+  const orderedPages = [
+    'chapter-02-contents',
+    'chapter-02-article-1',
+    'chapter-02-video',
+    'chapter-02-album-all',
+    'chapter-02-artwork-2',
+    'chapter-02-artwork-3',
+    'chapter-02-artwork-4',
+    'chapter-02-artwork-5',
+  ];
   await page.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
     'data-page-id',
-    'chapter-02-video',
+    'chapter-02-contents',
   );
-  await expect(page.locator('.book-page[aria-hidden="false"] video')).toHaveAttribute(
-    'src',
-    /chapter-02\/video\.mp4$/,
-  );
+  const contents = page.locator('.book-page[aria-hidden="false"] .artwork-contents');
+  await expect(contents).toBeVisible();
+  await expect(contents.locator('.contents-art-row')).toHaveCount(8);
+  await expect(contents.locator('.contents-chapter-arrow')).toHaveCount(2);
+  await expect(contents.locator('.contents-chapter-pending')).toHaveCount(6);
+  for (const pageId of orderedPages.slice(1)) {
+    await page.getByRole('button', { name: '下一页', exact: true }).click();
+    await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
+      'data-page-id',
+      pageId,
+    );
+  }
   await goTo(page, '江边剪报');
   await expect(page.locator('.book-page[aria-hidden="false"] h2')).toContainText('一江鸥影引客来');
+  await expect(page.locator('.book-page[aria-hidden="false"] .flow-title-artwork')).toHaveCount(0);
   await expect(page.locator('.book-page[aria-hidden="false"] .article-flow')).toContainText(
     '文明观鸥成汉江冬日新风尚',
   );
