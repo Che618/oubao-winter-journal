@@ -287,7 +287,7 @@ test('改变屏幕尺寸保持阅读区域，重建翻书实例不报错', async
   expect(errors).toEqual([]);
 });
 
-test('第二章从封面、日记、全书目录开始，再按原画、视频、报道、相簿、游戏顺序阅读', async ({
+test('第二章不插目录，按日记、报道、视频、相簿、指南图片和游戏顺序阅读', async ({
   page,
 }) => {
   await ready(page);
@@ -315,7 +315,6 @@ test('第二章从封面、日记、全书目录开始，再按原画、视频�
     'cover',
   );
   const orderedPages = [
-    'chapter-02-contents',
     'chapter-02-article-1',
     'chapter-02-video',
     'chapter-02-album-all',
@@ -324,17 +323,7 @@ test('第二章从封面、日记、全书目录开始，再按原画、视频�
     'chapter-02-artwork-4',
     'chapter-02-artwork-5',
   ];
-  await page.getByRole('button', { name: '下一页', exact: true }).click();
-  await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
-    'data-page-id',
-    'chapter-02-contents',
-  );
-  const contents = page.locator('.book-page[aria-hidden="false"] .artwork-contents');
-  await expect(contents).toBeVisible();
-  await expect(contents.locator('.contents-art-row')).toHaveCount(8);
-  await expect(contents.locator('.contents-chapter-arrow')).toHaveCount(2);
-  await expect(contents.locator('.contents-chapter-pending')).toHaveCount(6);
-  for (const pageId of orderedPages.slice(1)) {
+  for (const pageId of orderedPages) {
     await page.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
       'data-page-id',
@@ -411,10 +400,8 @@ test('第二章直达链接先显示封面，通过全书目录可返回第一�
   );
   await page.getByRole('button', { name: '翻开我们的故事' }).click();
   await expect(page.locator('.reading-position')).toContainText('汇群');
-  await page.getByRole('button', { name: '下一页', exact: true }).click();
-  await page
-    .locator('.book-page[aria-hidden="false"] .contents-art-row[data-chapter-id="chapter-01"]')
-    .click();
+  await page.getByRole('button', { name: '打开全书目录' }).click();
+  await page.locator('.drawer-chapter').filter({ hasText: '先至' }).click();
   await expect(page).toHaveURL(/\?chapter=chapter-01$/);
   await expect(page.locator('.book-page[aria-hidden="false"]')).toHaveAttribute(
     'data-page-id',

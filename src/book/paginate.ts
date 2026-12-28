@@ -42,9 +42,6 @@ export function buildPages(chapter: ChapterContent): BookPage[] {
           artwork: artwork.src,
           alt: artwork.alt,
         },
-        ...(index === 0 && chapter.chapterContents
-          ? [{ id: `${chapter.id}-contents`, kind: 'contentsArt' as const }]
-          : []),
       ]),
       { id: `${chapter.id}-video`, kind: 'video' },
     );
@@ -113,7 +110,6 @@ export function buildPages(chapter: ChapterContent): BookPage[] {
     const desiredOrder = [
       'cover',
       'chapter-02-artwork-1',
-      'chapter-02-contents',
       'chapter-02-article-1',
       'chapter-02-video',
       'chapter-02-album-all',

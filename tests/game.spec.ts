@@ -15,6 +15,31 @@ async function openGame(page: Page) {
   return game;
 }
 
+test('小游戏加载时显示清晰反馈，载入完成后自动收起', async ({ page }) => {
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/ouou-find-differences/index.html*', async (route) => {
+    await blocked;
+    await route.continue();
+  });
+  await page.goto('/');
+  await page.locator('.flip-engine[data-ready="true"]').waitFor();
+  await page.getByRole('button', { name: '打开全书目录' }).click();
+  await page
+    .locator('.section-tabs')
+    .getByRole('button', { name: '来时的路', exact: true })
+    .click();
+  await page.getByRole('button', { name: '下一页', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('正在打开小游戏');
+  release();
+  await expect(page.locator('.game-loading')).toHaveCount(0);
+  await expect(page.frameLocator('.game-screen-overlay iframe').locator('#cover')).toHaveClass(
+    /active/,
+  );
+});
+
 for (const viewport of [
   { width: 320, height: 568 },
   { width: 390, height: 844 },

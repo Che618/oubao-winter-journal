@@ -166,6 +166,60 @@
   border: 0;
   background: #f7efdf;
 }
+.game-loading {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #315a51;
+  background: #f7efdf;
+  text-align: center;
+}
+.game-loading p {
+  font-size: 16px;
+  font-weight: 600;
+}
+.game-loading small {
+  color: #817664;
+  font-size: 12px;
+}
+.game-loading-spinner {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 5px;
+  border: 3px solid #315a5130;
+  border-top-color: #315a51;
+  border-radius: 50%;
+  animation: game-loading-spin 0.8s linear infinite;
+}
+.game-loading button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: #fffdf7;
+  background: #315a51;
+  font-size: 14px;
+  font-weight: 600;
+}
+@keyframes game-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-loading-spinner {
+    animation-duration: 2s;
+  }
+}
 .game-return-reading {
   position: absolute;
   z-index: 1;

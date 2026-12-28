@@ -24,7 +24,6 @@ export interface ChapterContent {
   /** Chapter-specific designed pages that precede the video section. */
   artworkPages?: { src: string; alt: string }[];
   /** A chapter-local directory inserted after the opening page. */
-  chapterContents?: boolean;
   album?: { id: string; title: string; photos: { src: string; alt: string; caption: string }[] }[];
   /** 可选的角色插画，在章节横向相簿末尾一起浏览。 */
   galleryExtras?: { src: string; alt: string; caption: string }[];
