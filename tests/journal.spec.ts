@@ -339,10 +339,20 @@ test('第二章不插目录，按日记、报道、视频、相簿、指南图�
   await expect(
     page.locator('.book-page[aria-hidden="false"] .article-flow img').first(),
   ).toBeVisible();
-  await goTo(page, '汉江影像');
-  await expect(page.locator('.book-page[aria-hidden="false"] .album-carousel figure')).toHaveCount(
-    8,
+  const articlePhotos = page.locator(
+    '.book-page[aria-hidden="false"] .article-flow .reader-figure img',
   );
+  await expect(articlePhotos).toHaveCount(3);
+  const articlePhotoSources = await articlePhotos.evaluateAll((images) =>
+    images.map((image) => (image as HTMLImageElement).src),
+  );
+  await goTo(page, '汉江影像');
+  const albumPhotos = page.locator('.book-page[aria-hidden="false"] .album-carousel figure img');
+  await expect(albumPhotos).toHaveCount(5);
+  const albumPhotoSources = await albumPhotos.evaluateAll((images) =>
+    images.map((image) => (image as HTMLImageElement).src),
+  );
+  expect(albumPhotoSources.some((src) => articlePhotoSources.includes(src))).toBe(false);
   await goTo(page, '鸥鸥找不同');
   await expect(page.locator('.app-shell')).toHaveAttribute('data-game-fullscreen', 'true');
   await expect(page.locator('.game-screen-overlay iframe')).toHaveAttribute(
